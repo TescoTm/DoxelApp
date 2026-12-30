@@ -671,6 +671,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     private int infoHeaderRowEmpty;
     private int infoEndRowEmpty;
     private int phoneRow;
+    private int idRow;
     private int noteRow;
     private int locationRow;
     private int userInfoRow;
@@ -4763,7 +4764,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (cell.hasImage()) {
                     onTextDetailCellImageClicked(cell.getImageView());
                 }
-            } else if (position == noteRow) {
+            else if (position == idRow) {
+            long displayId = userId != 0 ? userId : -chatId;
+            AndroidUtilities.addToClipboard(String.valueOf(displayId));
+            BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), resourcesProvider).show();
+            return true;
+        } else if (position == noteRow) {
                 editNotes(view, position);
             } else {
                 processOnClickOrPress(position, view, x, y);
@@ -5143,7 +5149,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         FileLog.e(e);
                     }
                     return true;
-                } else if (position == noteRow) {
+                else if (position == idRow) {
+            long displayId = userId != 0 ? userId : -chatId;
+            AndroidUtilities.addToClipboard(String.valueOf(displayId));
+            BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), resourcesProvider).show();
+            return true;
+        } else if (position == noteRow) {
                     editNotes(view, position);
                     return true;
                 } else {
@@ -7766,6 +7777,11 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             }
             return true;
+        else if (position == idRow) {
+            long displayId = userId != 0 ? userId : -chatId;
+            AndroidUtilities.addToClipboard(String.valueOf(displayId));
+            BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), resourcesProvider).show();
+            return true;
         } else if (position == noteRow) {
 
         } else if (position == phoneRow || position == numberRow) {
@@ -7796,6 +7812,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             o.setScrimViewBackground(listView.getClipBackground(view));
             o.setLongPressSelectionEnabled(false);
             if (position == phoneRow) {
+                if (org.telegram.messenger.DoxelConfig.hidePhoneNumber && !TextUtils.isEmpty(user.phone)) {
+                    o.add(R.drawable.msg_info, PhoneFormat.getInstance().format("+" + user.phone), null);
+                }
                 if (userInfo != null && userInfo.phone_calls_available) {
                     o.add(R.drawable.msg_calls, getString(R.string.CallViaTelegram), () -> {
                         if (getParentActivity() == null) return;
@@ -11279,6 +11298,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         infoHeaderRowEmpty = -1;
         infoEndRowEmpty = -1;
         phoneRow = -1;
+        idRow = -1;
         noteRow = -1;
         userInfoRow = -1;
         locationRow = -1;
@@ -11504,6 +11524,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (agentSettings != null && agentSettings.keys.isEmpty()) {
                     agentSetupRow = rowCount++;
                 }
+                if (org.telegram.messenger.DoxelConfig.showProfileIdDc && user != null) {
+                    idRow = rowCount++;
+                }
                 infoEndRow = rowCount - 1;
                 infoSectionRow = rowCount++;
 
@@ -11632,7 +11655,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 sharedMediaRow = rowCount++;
             }
         } else if (chatId != 0) {
-            if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLGen_ChannelLocation_channelLocation) || ChatObject.isPublic(currentChat)) {
+            if (chatInfo != null && (!TextUtils.isEmpty(chatInfo.about) || chatInfo.location instanceof TLGen_ChannelLocation_channelLocation) || ChatObject.isPublic(currentChat) || org.telegram.messenger.DoxelConfig.showProfileIdDc) {
                 if (emptyRow < 0 && emptyRow2 < 0) {
                     if (hasMusic || hasBalance || peerColor != null || actionsView == null) {
                         emptyRow2 = rowCount++;
@@ -11654,6 +11677,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
                 if (ChatObject.isPublic(currentChat)) {
                     usernameRow = rowCount++;
+                }
+                if (org.telegram.messenger.DoxelConfig.showProfileIdDc && currentChat != null) {
+                    idRow = rowCount++;
                 }
             }
             if (emptyRow < 0 && emptyRow2 < 0) {
@@ -14106,8 +14132,26 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                             phoneNumber = null;
                         }
                         isFragmentPhoneNumber = phoneNumber != null && phoneNumber.matches("888\\d{8}");
-                        detailCell.setTextAndValue(text, LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile), false);
-                    } else if (position == noteRow) {
+                        CharSequence displayPhone = (org.telegram.messenger.DoxelConfig.hidePhoneNumber && phoneNumber != null)
+                                ? org.telegram.messenger.DoxelConfig.maskPhoneWithSpoilers(text)
+                                : text;
+                        CharSequence baseLabel = LocaleController.getString(isFragmentPhoneNumber ? R.string.AnonymousNumber : R.string.PhoneMobile);
+                        CharSequence countrySuffix = (!isFragmentPhoneNumber && org.telegram.messenger.DoxelConfig.showPhoneCountry)
+                                ? org.telegram.messenger.DoxelConfig.getCountrySuffix(currentAccount, userId, phoneNumber, phoneNumber == null)
+                                : "";
+                        detailCell.setTextAndValue(displayPhone, TextUtils.concat(baseLabel, countrySuffix), false);
+                    } else if (position == idRow) {
+                        long displayId = userId != 0 ? userId : -chatId;
+                        TLGen_User u = userId != 0 ? getMessagesController().getUser(userId) : null;
+                        TLGen_Chat c = chatId != 0 ? getMessagesController().getChat(chatId) : null;
+                        int dcId = org.telegram.messenger.DoxelConfig.resolveDcId(currentAccount, u, userInfo, c, chatInfo);
+                        detailCell.setTextAndValue(String.valueOf(displayId), "ID • " + org.telegram.messenger.DoxelConfig.getDcLocationLabel(dcId), false);
+                    else if (position == idRow) {
+            long displayId = userId != 0 ? userId : -chatId;
+            AndroidUtilities.addToClipboard(String.valueOf(displayId));
+            BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), resourcesProvider).show();
+            return true;
+        } else if (position == noteRow) {
                         final TLGen_UserFull userInfo = getMessagesController().getUserFull(userId);
                         if (userInfo == null) return;
                         TLRPC.TL_textWithEntities note = userInfo.note;
@@ -14194,6 +14238,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         String value;
                         if (user != null && user.phone != null && user.phone.length() != 0) {
                             value = PhoneFormat.getInstance().format("+" + user.phone);
+                            if (org.telegram.messenger.DoxelConfig.hidePhoneNumber) {
+                                value = org.telegram.messenger.DoxelConfig.maskPhoneWithSpoilers(value);
+                            }
                         } else {
                             value = LocaleController.getString(R.string.NumberUnknown);
                         }
@@ -14977,11 +15024,16 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             if (position == infoHeaderRow || position == membersHeaderRow || position == settingsSectionRow2 ||
                     position == numberSectionRow || position == helpHeaderRow || position == debugHeaderRow || position == botPermissionsHeader) {
                 return VIEW_TYPE_HEADER;
-            } else if (position == phoneRow || position == locationRow || position == numberRow || position == birthdayRow) {
+            } else if (position == phoneRow || position == idRow || position == locationRow || position == numberRow || position == birthdayRow) {
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
-            } else if (position == noteRow) {
+            else if (position == idRow) {
+            long displayId = userId != 0 ? userId : -chatId;
+            AndroidUtilities.addToClipboard(String.valueOf(displayId));
+            BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), resourcesProvider).show();
+            return true;
+        } else if (position == noteRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE_2;
             } else if (position == userInfoRow || position == channelInfoRow || position == bioRow) {
                 return VIEW_TYPE_ABOUT_LINK;
@@ -16930,6 +16982,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private boolean editRow(View view, int position) {
         if (!myProfile) return false;
+        if (position == idRow) return false;
 
         final View cell = view;
         if (view instanceof ProfileChannelCell) {
@@ -17059,6 +17112,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 presentFragment(new UserInfoActivity());
             });
         } else if (position == phoneRow) {
+            if (org.telegram.messenger.DoxelConfig.hidePhoneNumber && !TextUtils.isEmpty(user.phone)) {
+                itemOptions.add(R.drawable.msg_info, PhoneFormat.getInstance().format("+" + user.phone), null);
+            }
             itemOptions.add(R.drawable.menu_storage_path, getString(R.string.ProfilePhoneEdit), () -> {
                 presentFragment(new ActionIntroActivity(ActionIntroActivity.ACTION_TYPE_CHANGE_PHONE_NUMBER));
             });

@@ -102,6 +102,20 @@ public class VoIPHelper {
 			return;
 		}
 
+		if (org.telegram.messenger.DoxelConfig.confirmCalls && activity != null) {
+			String peerName = user != null ? ContactsController.formatName(user.first_name, user.last_name) : "";
+			new AlertDialog.Builder(activity)
+					.setTitle(LocaleController.getString(videoCall ? R.string.VideoCallViaTelegram : R.string.CallViaTelegram))
+					.setMessage(LocaleController.isRTL ? ("آیا از تماس با " + peerName + " مطمئن هستید؟") : ("Start call with " + peerName + "?"))
+					.setPositiveButton(LocaleController.getString(R.string.Call), (d, w) -> startCallAfterConfirm(user, videoCall, canVideoCall, activity, userFull, accountInstance))
+					.setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+					.show();
+			return;
+		}
+		startCallAfterConfirm(user, videoCall, canVideoCall, activity, userFull, accountInstance);
+	}
+
+	private static void startCallAfterConfirm(TLGen_User user, boolean videoCall, boolean canVideoCall, final Activity activity, TLGen_UserFull userFull, AccountInstance accountInstance) {
 		if (Build.VERSION.SDK_INT >= 23) {
 			int code;
 			ArrayList<String> permissions = new ArrayList<>();

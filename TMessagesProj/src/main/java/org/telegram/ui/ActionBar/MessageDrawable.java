@@ -22,6 +22,7 @@ import android.graphics.drawable.NinePatchDrawable;
 import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DoxelConfig;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.utils.wallpaper.drawable.MotionBackgroundDrawable;
 import org.telegram.ui.Components.blur3.utils.NinePatchBuilder;
@@ -710,11 +711,14 @@ public class MessageDrawable extends Drawable {
         if (rad > heightHalf) {
             rad = heightHalf;
         }
+        final boolean noTail = currentType == TYPE_MEDIA || DoxelConfig.disableMessageTail;
         if (isOut) {
             // LEFT-BOTTOM <- RIGHT-BOTTOM
             if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
                 int radToUse = botButtonsBottom ? nearRad : rad;
                 if (currentType == TYPE_MEDIA) {
+                    path.moveTo(bounds.right - dp(8) - radToUse, bounds.bottom - padding);
+                } else if (noTail) {
                     path.moveTo(bounds.right - dp(8) - radToUse, bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.right - dp(2.6f), bounds.bottom - padding);
@@ -764,6 +768,15 @@ public class MessageDrawable extends Drawable {
                 } else {
                     path.lineTo(bounds.right - padding, top - topY + currentBackgroundHeight);
                 }
+            } else if (noTail) {
+                if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
+                    int radToUse = isBottomNear || botButtonsBottom ? nearRad : rad;
+                    path.lineTo(bounds.right - dp(8), bounds.bottom - padding - radToUse);
+                    rect.set(bounds.right - dp(8) - radToUse * 2, bounds.bottom - padding - radToUse * 2, bounds.right - dp(8), bounds.bottom - padding);
+                    path.arcTo(rect, 0, 90, false);
+                } else {
+                    path.lineTo(bounds.right - dp(8), top - topY + currentBackgroundHeight);
+                }
             } else {
                 if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
                     path.lineTo(bounds.right - dp(8), bounds.bottom - padding - smallRad - dp(3));
@@ -778,6 +791,8 @@ public class MessageDrawable extends Drawable {
                 int radToUse = botButtonsBottom ? nearRad : rad;
 
                 if (currentType == TYPE_MEDIA) {
+                    path.moveTo(bounds.left + dp(8) + radToUse, bounds.bottom - padding);
+                } else if (noTail) {
                     path.moveTo(bounds.left + dp(8) + radToUse, bounds.bottom - padding);
                 } else {
                     path.moveTo(bounds.left + dp(2.6f), bounds.bottom - padding);
@@ -820,6 +835,15 @@ public class MessageDrawable extends Drawable {
                     path.arcTo(rect, 180, -90, false);
                 } else {
                     path.lineTo(bounds.left + padding, top - topY + currentBackgroundHeight);
+                }
+            } else if (noTail) {
+                if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
+                    int radToUse = isBottomNear || botButtonsBottom ? nearRad : rad;
+                    path.lineTo(bounds.left + dp(8), bounds.bottom - padding - radToUse);
+                    rect.set(bounds.left + dp(8), bounds.bottom - padding - radToUse * 2, bounds.left + dp(8) + radToUse * 2, bounds.bottom - padding);
+                    path.arcTo(rect, 180, -90, false);
+                } else {
+                    path.lineTo(bounds.left + dp(8), top - topY + currentBackgroundHeight);
                 }
             } else {
                 if (drawFullBubble || currentType == TYPE_PREVIEW || customPaint || drawFullBottom) {
