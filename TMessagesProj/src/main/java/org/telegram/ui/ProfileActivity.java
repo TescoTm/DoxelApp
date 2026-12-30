@@ -4764,12 +4764,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 if (cell.hasImage()) {
                     onTextDetailCellImageClicked(cell.getImageView());
                 }
-            else if (position == idRow) {
-            long displayId = userId != 0 ? userId : -chatId;
-            AndroidUtilities.addToClipboard(String.valueOf(displayId));
-            BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), resourcesProvider).show();
-            return true;
-        } else if (position == noteRow) {
+            } else if (position == idRow) {
+                copyProfileIdToClipboard();
+            } else if (position == noteRow) {
                 editNotes(view, position);
             } else {
                 processOnClickOrPress(position, view, x, y);
@@ -5149,12 +5146,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         FileLog.e(e);
                     }
                     return true;
-                else if (position == idRow) {
-            long displayId = userId != 0 ? userId : -chatId;
-            AndroidUtilities.addToClipboard(String.valueOf(displayId));
-            BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), resourcesProvider).show();
-            return true;
-        } else if (position == noteRow) {
+                } else if (position == idRow) {
+                    copyProfileIdToClipboard();
+                    return true;
+                } else if (position == noteRow) {
                     editNotes(view, position);
                     return true;
                 } else {
@@ -7777,10 +7772,8 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 }
             }
             return true;
-        else if (position == idRow) {
-            long displayId = userId != 0 ? userId : -chatId;
-            AndroidUtilities.addToClipboard(String.valueOf(displayId));
-            BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), resourcesProvider).show();
+        } else if (position == idRow) {
+            copyProfileIdToClipboard();
             return true;
         } else if (position == noteRow) {
 
@@ -14146,12 +14139,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                         TLGen_Chat c = chatId != 0 ? getMessagesController().getChat(chatId) : null;
                         int dcId = org.telegram.messenger.DoxelConfig.resolveDcId(currentAccount, u, userInfo, c, chatInfo);
                         detailCell.setTextAndValue(String.valueOf(displayId), "ID • " + org.telegram.messenger.DoxelConfig.getDcLocationLabel(dcId), false);
-                    else if (position == idRow) {
-            long displayId = userId != 0 ? userId : -chatId;
-            AndroidUtilities.addToClipboard(String.valueOf(displayId));
-            BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), resourcesProvider).show();
-            return true;
-        } else if (position == noteRow) {
+                    } else if (position == noteRow) {
                         final TLGen_UserFull userInfo = getMessagesController().getUserFull(userId);
                         if (userInfo == null) return;
                         TLRPC.TL_textWithEntities note = userInfo.note;
@@ -15028,12 +15016,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 return VIEW_TYPE_TEXT_DETAIL;
             } else if (position == usernameRow || position == setUsernameRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE;
-            else if (position == idRow) {
-            long displayId = userId != 0 ? userId : -chatId;
-            AndroidUtilities.addToClipboard(String.valueOf(displayId));
-            BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), resourcesProvider).show();
-            return true;
-        } else if (position == noteRow) {
+            } else if (position == noteRow) {
                 return VIEW_TYPE_TEXT_DETAIL_MULTILINE_2;
             } else if (position == userInfoRow || position == channelInfoRow || position == bioRow) {
                 return VIEW_TYPE_ABOUT_LINK;
@@ -16978,6 +16961,12 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         });
         o.show();
         return true;
+    }
+
+    private void copyProfileIdToClipboard() {
+        long displayId = userId != 0 ? userId : -chatId;
+        AndroidUtilities.addToClipboard(String.valueOf(displayId));
+        BulletinFactory.of(this).createCopyBulletin(LocaleController.getString(R.string.TextCopied), resourcesProvider).show();
     }
 
     private boolean editRow(View view, int position) {
