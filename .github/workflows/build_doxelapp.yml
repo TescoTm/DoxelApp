@@ -14,7 +14,7 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 120
     steps:
       - name: Free Disk Space (Ubuntu)
         uses: jlumbroso/free-disk-space@v1.3.1
@@ -39,7 +39,7 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK & NDK
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
       - name: Install Android NDK 27.2 & CMake 3.22
@@ -61,38 +61,42 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_JSON" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON" > TMessagesProj_AppStandalone/google-services.json
             cp TMessagesProj_AppStandalone/google-services.json TMessagesProj/google-services.json
+            cp TMessagesProj_AppStandalone/google-services.json TMessagesProj_App/google-services.json
           else
-            cat << 'JSON' > TMessagesProj_AppStandalone/google-services.json
-          {
-            "project_info": {
-              "project_number": "100000000000",
-              "project_id": "doxelapp-placeholder",
-              "storage_bucket": "doxelapp-placeholder.appspot.com"
-            },
-            "client": [
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:100000000000:android:d0xe1a9900000001",
-                  "android_client_info": { "package_name": "com.doxelapp.messenger" }
-                },
-                "oauth_client": [],
-                "api_key": [{ "current_key": "AIzaSyDoxelAppPlaceholderKey000000000" }],
-                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
-              },
-              {
-                "client_info": {
-                  "mobilesdk_app_id": "1:100000000000:android:d0xe1a9900000002",
-                  "android_client_info": { "package_name": "org.telegram.messenger" }
-                },
-                "oauth_client": [],
-                "api_key": [{ "current_key": "AIzaSyDoxelAppPlaceholderKey000000000" }],
-                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
-              }
-            ],
-            "configuration_version": "1"
-          }
-          JSON
-            cp TMessagesProj_AppStandalone/google-services.json TMessagesProj/google-services.json
+            python3 -c '
+import json
+gs = {
+  "project_info": {
+    "project_number": "100000000000",
+    "project_id": "doxelapp-placeholder",
+    "storage_bucket": "doxelapp-placeholder.appspot.com"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:100000000000:android:d0xe1a9900000001",
+        "android_client_info": {"package_name": "com.doxelapp.messenger"}
+      },
+      "oauth_client": [],
+      "api_key": [{"current_key": "AIzaSyDoxelAppPlaceholderKey000000000"}],
+      "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:100000000000:android:d0xe1a9900000002",
+        "android_client_info": {"package_name": "org.telegram.messenger"}
+      },
+      "oauth_client": [],
+      "api_key": [{"current_key": "AIzaSyDoxelAppPlaceholderKey000000000"}],
+      "services": {"appinvite_service": {"other_platform_oauth_client": []}}
+    }
+  ],
+  "configuration_version": "1"
+}
+for p in ["TMessagesProj_AppStandalone/google-services.json", "TMessagesProj/google-services.json", "TMessagesProj_App/google-services.json"]:
+  with open(p, "w") as f:
+    json.dump(gs, f, indent=2)
+'
           fi
 
       - name: Setup Gradle cache
@@ -105,7 +109,12 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone             -PABI_FILTERS="${{ inputs.abis || 'arm64-v8a' }}"             -PRELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-android}"             -PRELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-androidkey}"             -PRELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-android}"             --no-daemon --stacktrace
+          ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone \
+            -PABI_FILTERS="${{ inputs.abis || 'arm64-v8a' }}" \
+            -PRELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-android}" \
+            -PRELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-androidkey}" \
+            -PRELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-android}" \
+            --no-daemon --stacktrace
 
       - name: Prepare APK artifact
         run: |
@@ -126,5 +135,5 @@ jobs:
         with:
           tag_name: doxelapp-${{ github.run_number }}
           name: "تلگرام DoxelApp v13.5.0 (#${{ github.run_number }})"
-          body: "Custom personal Telegram build () with unlocked performance class & Liquid Glass."
+          body: "Custom personal Telegram build (com.doxelapp.messenger) with unlocked performance class & Liquid Glass."
           files: dist/Telegram-DoxelApp.apk
