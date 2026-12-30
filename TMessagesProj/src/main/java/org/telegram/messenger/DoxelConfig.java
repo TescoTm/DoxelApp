@@ -6,7 +6,6 @@ import android.content.SharedPreferences;
 import android.text.TextUtils;
 
 import org.telegram.tgnet.ConnectionsManager;
-import org.telegram.tgnet.TLRPC;
 import org.telegram.tlgen.*;
 
 import java.io.BufferedReader;
@@ -204,7 +203,7 @@ public class DoxelConfig {
         try {
             String regCountry = null;
             if (userId != 0) {
-                TLRPC.PeerSettings ps = MessagesController.getInstance(currentAccount).getPeerSettings(userId);
+                TLGen_PeerSettings ps = MessagesController.getInstance(currentAccount).getPeerSettings(userId);
                 if (ps != null && !TextUtils.isEmpty(ps.phone_country)) {
                     regCountry = ps.phone_country;
                 }
