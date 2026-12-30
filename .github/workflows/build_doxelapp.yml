@@ -6,7 +6,7 @@ on:
       abis:
         description: 'Target ABIs (e.g. arm64-v8a or arm64-v8a,armeabi-v7a)'
         required: false
-        default: 'arm64-v8a'
+        default: 'arm64-v8a,armeabi-v7a'
 
 permissions:
   contents: write
@@ -76,7 +76,7 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone             -PABI_FILTERS="${{ inputs.abis || 'arm64-v8a' }}"             -PRELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-android}"             -PRELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-androidkey}"             -PRELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-android}"             --no-daemon --stacktrace
+          ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone             -PABI_FILTERS="${{ inputs.abis || 'arm64-v8a,armeabi-v7a' }}"             -PRELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-android}"             -PRELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-androidkey}"             -PRELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-android}"             --no-daemon --stacktrace
 
       - name: Prepare APK artifact
         run: |
