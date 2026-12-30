@@ -63,40 +63,7 @@ jobs:
             cp TMessagesProj_AppStandalone/google-services.json TMessagesProj/google-services.json
             cp TMessagesProj_AppStandalone/google-services.json TMessagesProj_App/google-services.json
           else
-            python3 -c '
-import json
-gs = {
-  "project_info": {
-    "project_number": "100000000000",
-    "project_id": "doxelapp-placeholder",
-    "storage_bucket": "doxelapp-placeholder.appspot.com"
-  },
-  "client": [
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:100000000000:android:d0xe1a9900000001",
-        "android_client_info": {"package_name": "com.doxelapp.messenger"}
-      },
-      "oauth_client": [],
-      "api_key": [{"current_key": "AIzaSyDoxelAppPlaceholderKey000000000"}],
-      "services": {"appinvite_service": {"other_platform_oauth_client": []}}
-    },
-    {
-      "client_info": {
-        "mobilesdk_app_id": "1:100000000000:android:d0xe1a9900000002",
-        "android_client_info": {"package_name": "org.telegram.messenger"}
-      },
-      "oauth_client": [],
-      "api_key": [{"current_key": "AIzaSyDoxelAppPlaceholderKey000000000"}],
-      "services": {"appinvite_service": {"other_platform_oauth_client": []}}
-    }
-  ],
-  "configuration_version": "1"
-}
-for p in ["TMessagesProj_AppStandalone/google-services.json", "TMessagesProj/google-services.json", "TMessagesProj_App/google-services.json"]:
-  with open(p, "w") as f:
-    json.dump(gs, f, indent=2)
-'
+            python3 -c 'import json; gs={"project_info":{"project_number":"100000000000","project_id":"doxelapp-placeholder","storage_bucket":"doxelapp-placeholder.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:100000000000:android:d0xe1a9900000001","android_client_info":{"package_name":"com.doxelapp.messenger"}},"oauth_client":[],"api_key":[{"current_key":"AIzaSyDoxelAppPlaceholderKey000000000"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}},{"client_info":{"mobilesdk_app_id":"1:100000000000:android:d0xe1a9900000002","android_client_info":{"package_name":"org.telegram.messenger"}},"oauth_client":[],"api_key":[{"current_key":"AIzaSyDoxelAppPlaceholderKey000000000"}],"services":{"appinvite_service":{"other_platform_oauth_client":[]}}}],"configuration_version":"1"}; open("TMessagesProj_AppStandalone/google-services.json","w").write(json.dumps(gs,indent=2)); open("TMessagesProj/google-services.json","w").write(json.dumps(gs,indent=2)); open("TMessagesProj_App/google-services.json","w").write(json.dumps(gs,indent=2))'
           fi
 
       - name: Setup Gradle cache
@@ -109,12 +76,7 @@ for p in ["TMessagesProj_AppStandalone/google-services.json", "TMessagesProj/goo
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone \
-            -PABI_FILTERS="${{ inputs.abis || 'arm64-v8a' }}" \
-            -PRELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-android}" \
-            -PRELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-androidkey}" \
-            -PRELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-android}" \
-            --no-daemon --stacktrace
+          ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone             -PABI_FILTERS="${{ inputs.abis || 'arm64-v8a' }}"             -PRELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-android}"             -PRELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-androidkey}"             -PRELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-android}"             --no-daemon --stacktrace
 
       - name: Prepare APK artifact
         run: |
