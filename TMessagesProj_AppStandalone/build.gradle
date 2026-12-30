@@ -74,7 +74,7 @@ android {
             debuggable true
             jniDebuggable true
             signingConfig signingConfigs.debug
-            applicationIdSuffix ".web"
+            // standalone package uses APP_PACKAGE directly (DoxelApp)
             minifyEnabled false
             multiDexEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), '../TMessagesProj/proguard-rules.pro'
@@ -85,7 +85,7 @@ android {
             debuggable false
             jniDebuggable false
             signingConfig signingConfigs.release
-            applicationIdSuffix ".web"
+            // standalone package uses APP_PACKAGE directly (DoxelApp)
             minifyEnabled true
             shrinkResources true
             multiDexEnabled true
@@ -106,7 +106,7 @@ android {
     productFlavors {
         afat {
             ndk {
-                abiFilters "armeabi-v7a", "arm64-v8a", "x86", "x86_64"
+                abiFilters(*(project.hasProperty("ABI_FILTERS") ? project.property("ABI_FILTERS").toString().split(",") : ["arm64-v8a"]))
             }
             sourceSets.standalone {
                 manifest.srcFile '../TMessagesProj/config/release/AndroidManifest_standalone.xml'

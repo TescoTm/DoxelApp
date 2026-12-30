@@ -1644,10 +1644,7 @@ public class SharedConfig {
         if (overrideDevicePerformanceClass != -1) {
             return overrideDevicePerformanceClass;
         }
-        if (devicePerformanceClass == -1) {
-            devicePerformanceClass = measureDevicePerformanceClass();
-        }
-        return devicePerformanceClass;
+        return PERFORMANCE_CLASS_HIGH;
     }
 
     public static int measureDevicePerformanceClass() {
@@ -1750,7 +1747,7 @@ public class SharedConfig {
     }
 
     public static boolean canBlurChat() {
-        return LiteMode.isBlurSupported() && (getDevicePerformanceClass() >= PERFORMANCE_CLASS_AVERAGE || BuildVars.DEBUG_PRIVATE_VERSION);
+        return LiteMode.isBlurSupported();
     }
 
     public static boolean chatBlurEnabled() {

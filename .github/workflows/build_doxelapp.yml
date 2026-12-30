@@ -1,0 +1,130 @@
+name: Build DoxelApp Telegram APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      abis:
+        description: 'Target ABIs (e.g. arm64-v8a or arm64-v8a,armeabi-v7a)'
+        required: false
+        default: 'arm64-v8a'
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Free Disk Space (Ubuntu)
+        uses: jlumbroso/free-disk-space@v1.3.1
+        with:
+          tool-cache: false
+          android: false
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Checkout repository with submodules
+        uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK 27.2 & CMake 3.22
+        run: |
+          yes | sdkmanager --licenses >/dev/null || true
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "ndk;27.2.12479018" "cmake;3.22.1"
+
+      - name: Setup Keystore & google-services.json
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          mkdir -p TMessagesProj/config
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > TMessagesProj/config/release.keystore
+          else
+            keytool -genkeypair -v -keystore TMessagesProj/config/release.keystore -storetype PKCS12 -keyalg RSA -keysize 2048 -validity 10000 -alias androidkey -storepass android -keypass android -dname "CN=DoxelApp, O=DoxelApp, C=IR"
+          fi
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > TMessagesProj_AppStandalone/google-services.json
+            cp TMessagesProj_AppStandalone/google-services.json TMessagesProj/google-services.json
+          else
+            cat << 'JSON' > TMessagesProj_AppStandalone/google-services.json
+          {
+            "project_info": {
+              "project_number": "100000000000",
+              "project_id": "doxelapp-placeholder",
+              "storage_bucket": "doxelapp-placeholder.appspot.com"
+            },
+            "client": [
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:100000000000:android:d0xe1a9900000001",
+                  "android_client_info": { "package_name": "com.doxelapp.messenger" }
+                },
+                "oauth_client": [],
+                "api_key": [{ "current_key": "AIzaSyDoxelAppPlaceholderKey000000000" }],
+                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+              },
+              {
+                "client_info": {
+                  "mobilesdk_app_id": "1:100000000000:android:d0xe1a9900000002",
+                  "android_client_info": { "package_name": "org.telegram.messenger" }
+                },
+                "oauth_client": [],
+                "api_key": [{ "current_key": "AIzaSyDoxelAppPlaceholderKey000000000" }],
+                "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+              }
+            ],
+            "configuration_version": "1"
+          }
+          JSON
+            cp TMessagesProj_AppStandalone/google-services.json TMessagesProj/google-services.json
+          fi
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build Standalone APK
+        env:
+          RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone             -PABI_FILTERS="${{ inputs.abis || 'arm64-v8a' }}"             -PRELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-android}"             -PRELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-androidkey}"             -PRELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-android}"             --no-daemon --stacktrace
+
+      - name: Prepare APK artifact
+        run: |
+          mkdir -p dist
+          APK_PATH=$(find TMessagesProj_AppStandalone/build/outputs/apk -name "*.apk" | head -n 1)
+          echo "Built APK: $APK_PATH"
+          cp "$APK_PATH" "dist/Telegram-DoxelApp.apk"
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Telegram-DoxelApp-APK
+          path: dist/Telegram-DoxelApp.apk
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: doxelapp-${{ github.run_number }}
+          name: "تلگرام DoxelApp v13.5.0 (#${{ github.run_number }})"
+          body: "Custom personal Telegram build () with unlocked performance class & Liquid Glass."
+          files: dist/Telegram-DoxelApp.apk
