@@ -83,13 +83,13 @@ jobs:
           mkdir -p dist
           APK_PATH=$(find TMessagesProj_AppStandalone/build/outputs/apk -name "*.apk" | head -n 1)
           echo "Built APK: $APK_PATH"
-          cp "$APK_PATH" "dist/Telegram-DoxelApp.apk"
+          cp "$APK_PATH" "dist/Doxel.apk"
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Telegram-DoxelApp-APK
-          path: dist/Telegram-DoxelApp.apk
+          name: Doxel-APK
+          path: dist/Doxel.apk
           retention-days: 30
 
       - name: Publish GitHub Release
@@ -98,4 +98,4 @@ jobs:
           tag_name: doxelapp-${{ github.run_number }}
           name: "تلگرام DoxelApp v13.5.0 (#${{ github.run_number }})"
           body: "Custom personal Telegram build (com.doxelapp.messenger) with unlocked performance class & Liquid Glass."
-          files: dist/Telegram-DoxelApp.apk
+          files: dist/Doxel.apk
