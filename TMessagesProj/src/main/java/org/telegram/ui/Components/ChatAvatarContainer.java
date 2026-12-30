@@ -41,11 +41,14 @@ import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.DialogObject;
+import org.telegram.messenger.DoxelConfig;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.FileLog;
 import org.telegram.messenger.ImageLoader;
 import org.telegram.messenger.ImageReceiver;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MediaController;
+import org.telegram.messenger.MessageObject;
 import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.R;
@@ -215,8 +218,39 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                 }
             }
 
+            private long lastMusicSpinTime;
+            private float musicSpinAngle;
+
             @Override
             protected void onDraw(Canvas canvas) {
+                boolean spinMusic = false;
+                if (DoxelConfig.rotateAvatarOnMusic && animatedEmojiDrawable == null) {
+                    MessageObject playing = MediaController.getInstance().getPlayingMessageObject();
+                    if (playing != null && playing.isMusic() && !MediaController.getInstance().isMessagePaused()) {
+                        long chatDlgId = 0;
+                        if (parentFragment != null) {
+                            chatDlgId = parentFragment.getDialogId();
+                        } else if (baseFragment instanceof TopicsFragment) {
+                            chatDlgId = ((TopicsFragment) baseFragment).getDialogId();
+                        }
+                        if (chatDlgId == 0 || playing.getDialogId() == chatDlgId) {
+                            spinMusic = true;
+                        }
+                    }
+                }
+                if (spinMusic) {
+                    long now = android.os.SystemClock.uptimeMillis();
+                    if (lastMusicSpinTime != 0) {
+                        long dt = Math.min(64L, now - lastMusicSpinTime);
+                        musicSpinAngle = (musicSpinAngle + dt * 0.045f) % 360f;
+                    }
+                    lastMusicSpinTime = now;
+                    canvas.save();
+                    canvas.rotate(musicSpinAngle, getMeasuredWidth() / 2f, getMeasuredHeight() / 2f);
+                } else {
+                    lastMusicSpinTime = 0;
+                    musicSpinAngle = 0;
+                }
                 if (allowDrawStories && animatedEmojiDrawable == null) {
                     params.originalAvatarRect.set(0, 0, getMeasuredWidth(), getMeasuredHeight());
                     params.drawSegments = true;
@@ -236,6 +270,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
                     StoriesUtilities.drawAvatarWithStory(dialogId, canvas, imageReceiver, params);
                 } else {
                     super.onDraw(canvas);
+                }
+                if (spinMusic) {
+                    canvas.restore();
+                    invalidate();
                 }
             }
 
@@ -1545,6 +1583,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (parentFragment != null) {
             NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.didUpdateConnectionState);
             NotificationCenter.getGlobalInstance().addWeakObserver(this, NotificationCenter.emojiLoaded);
+            NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.messagePlayingDidStart);
+            NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
+            NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.messagePlayingDidReset);
             if (parentFragment.getChatMode() == ChatActivity.MODE_SAVED) {
                 NotificationCenter.getInstance(currentAccount).addWeakObserver(this, NotificationCenter.savedMessagesDialogsUpdate);
             }
@@ -1565,6 +1606,9 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         if (parentFragment != null) {
             NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.didUpdateConnectionState);
             NotificationCenter.getGlobalInstance().removeObserver(this, NotificationCenter.emojiLoaded);
+            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingDidStart);
+            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingPlayStateChanged);
+            NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.messagePlayingDidReset);
             if (parentFragment.getChatMode() == ChatActivity.MODE_SAVED) {
                 NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.savedMessagesDialogsUpdate);
             }
@@ -1595,6 +1639,10 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
             invalidate();
         } else if (id == NotificationCenter.savedMessagesDialogsUpdate) {
             updateSubtitle(true);
+        } else if (id == NotificationCenter.messagePlayingDidStart || id == NotificationCenter.messagePlayingPlayStateChanged || id == NotificationCenter.messagePlayingDidReset) {
+            if (avatarImageView != null) {
+                avatarImageView.invalidate();
+            }
         }
     }
 

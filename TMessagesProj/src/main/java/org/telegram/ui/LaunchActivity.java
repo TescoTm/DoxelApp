@@ -7287,7 +7287,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                 getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackAnimationCallback) onBackAnimationCallback);
             }
         } else if (Build.VERSION.SDK_INT >= 33) {
-            if (onBackAnimationCallback instanceof OnBackInvokedCallback) {
+            if (onBackInvokedCallback instanceof OnBackInvokedCallback) {
                 getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback((OnBackInvokedCallback) onBackInvokedCallback);
             }
         }
@@ -7387,6 +7387,19 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         MediaController.checkGallery();
         onPasscodeResume();
         if (passcodeDialog == null || passcodeDialog.passcodeView.getVisibility() != View.VISIBLE) {
+            if (SharedConfig.passcodeHash.isEmpty()) {
+                SharedConfig.isWaitingForPasscodeEnter = false;
+            }
+            if (reasonsToHideMainContent <= 0 && frameLayout != null && frameLayout.getVisibility() != View.VISIBLE) {
+                frameLayout.setVisibility(View.VISIBLE);
+            }
+            if (drawerLayoutContainer != null && (drawerLayoutContainer.getScaleX() != 1f || drawerLayoutContainer.getScaleY() != 1f)) {
+                drawerLayoutContainer.setScaleX(1f);
+                drawerLayoutContainer.setScaleY(1f);
+            }
+            if (actionBarLayout.getView() != null && actionBarLayout.getView().getVisibility() != View.VISIBLE) {
+                actionBarLayout.getView().setVisibility(View.VISIBLE);
+            }
             actionBarLayout.onResume();
             if (AndroidUtilities.isTablet()) {
                 if (rightActionBarLayout != null) {

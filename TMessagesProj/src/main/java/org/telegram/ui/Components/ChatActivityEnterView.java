@@ -11899,13 +11899,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                         messageEditText.setHintText(getString("Reply", R.string.Reply));
                     }
                 } else if (isChannel) {
-                    if (silent) {
+                    if (!TextUtils.isEmpty(org.telegram.messenger.DoxelConfig.customInputHint)) {
+                        messageEditText.setHintText(org.telegram.messenger.DoxelConfig.customInputHint, animated);
+                    } else if (silent) {
                         messageEditText.setHintText(getString("ChannelSilentBroadcast", R.string.ChannelSilentBroadcast), animated);
                     } else {
                         messageEditText.setHintText(getString("ChannelBroadcast", R.string.ChannelBroadcast), animated);
                     }
                 } else {
-                    messageEditText.setHintText(getString(R.string.TypeMessage));
+                    messageEditText.setHintText(!TextUtils.isEmpty(org.telegram.messenger.DoxelConfig.customInputHint) ? org.telegram.messenger.DoxelConfig.customInputHint : getString(R.string.TypeMessage));
                 }
             }
         }
@@ -17607,7 +17609,7 @@ public class ChatActivityEnterView extends FrameLayout implements
         if (defPeer == null && delegate.getSendAsPeers() != null && !delegate.getSendAsPeers().peers.isEmpty()) {
             defPeer = delegate.getSendAsPeers().peers.get(0).peer;
         }
-        final boolean isVisible = !forceHide && defPeer != null
+        final boolean isVisible = !forceHide && !org.telegram.messenger.DoxelConfig.hideSendAsChannel && defPeer != null
             && (delegate.getSendAsPeers() == null || delegate.getSendAsPeers().peers.size() > 1)
             && !isEditingMessage() && !isRecordingAudioVideo()
             && (runningAnimationAudio == null || !runningAnimationAudio.isRunning() || vtSendAsBack) // the trash animation plays where the avatar is

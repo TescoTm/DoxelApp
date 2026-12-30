@@ -1107,27 +1107,45 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         return innerTranslationX;
     }
 
+    private void resetInterruptedAnimationsAndTracking() {
+        if (transitionAnimationInProgress) {
+            onAnimationEndCheck(true);
+        }
+        if (backAnimator != null) {
+            AnimatorSet animator = backAnimator;
+            backAnimator = null;
+            animator.cancel();
+        }
+        if (startedTracking || predictiveBackInProgress || predictiveInput || maybeStartTracking || animationInProgress) {
+            boolean wasSliding = startedTracking || animationInProgress || predictiveBackInProgress;
+            maybeStartTracking = false;
+            predictiveInput = false;
+            predictiveBackHasProgress = false;
+            predictiveBackInProgress = false;
+            if (wasSliding) {
+                onSlideAnimationEnd(true);
+            }
+            startedTracking = false;
+            animationInProgress = false;
+            layoutToIgnore = null;
+            if (containerView != null) {
+                containerView.setTranslationX(0);
+                containerView.setAlpha(1.0f);
+                containerView.setScaleX(1.0f);
+                containerView.setScaleY(1.0f);
+                containerView.setLayerType(LAYER_TYPE_NONE, null);
+            }
+            setInnerTranslationX(0);
+        }
+        if (velocityTracker != null) {
+            velocityTracker.recycle();
+            velocityTracker = null;
+        }
+    }
+
     @Override
     public void onResume() {
-//        if (transitionAnimationInProgress) {
-//            if (currentAnimation != null) {
-//                currentAnimation.cancel();
-//                currentAnimation = null;
-//            }
-//            if (animationRunnable != null) {
-//                AndroidUtilities.cancelRunOnUIThread(animationRunnable);
-//                animationRunnable = null;
-//            }
-//            if (waitingForKeyboardCloseRunnable != null) {
-//                AndroidUtilities.cancelRunOnUIThread(waitingForKeyboardCloseRunnable);
-//                waitingForKeyboardCloseRunnable = null;
-//            }
-//            if (onCloseAnimationEndRunnable != null) {
-//                onCloseAnimationEnd();
-//            } else if (onOpenAnimationEndRunnable != null) {
-//                onOpenAnimationEnd();
-//            }
-//        }
+        resetInterruptedAnimationsAndTracking();
         if (!fragmentsStack.isEmpty()) {
             BaseFragment lastFragment = fragmentsStack.get(fragmentsStack.size() - 1);
             lastFragment.onResume();
@@ -1157,6 +1175,7 @@ public class ActionBarLayout extends FrameLayout implements INavigationLayout, F
         if (sheetFragment != null) {
             sheetFragment.onPause();
         }
+        resetInterruptedAnimationsAndTracking();
     }
 
     @Override

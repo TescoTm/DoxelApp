@@ -34,6 +34,9 @@ public class DoxelConfig {
     public static boolean disableNextChannel;
     public static boolean confirmCalls;
     public static boolean lowMemoryWarning;
+    public static boolean rotateAvatarOnMusic;
+    public static boolean hideSendAsChannel;
+    public static String customInputHint;
 
     private static boolean loaded;
     private static List<String[]> countryEntries;
@@ -62,6 +65,9 @@ public class DoxelConfig {
         disableNextChannel = prefs.getBoolean("disableNextChannel", false);
         confirmCalls = prefs.getBoolean("confirmCalls", false);
         lowMemoryWarning = prefs.getBoolean("lowMemoryWarning", false);
+        rotateAvatarOnMusic = prefs.getBoolean("rotateAvatarOnMusic", true);
+        hideSendAsChannel = prefs.getBoolean("hideSendAsChannel", false);
+        customInputHint = prefs.getString("customInputHint", "");
         loaded = true;
     }
 
@@ -101,7 +107,18 @@ public class DoxelConfig {
             case "lowMemoryWarning":
                 lowMemoryWarning = value;
                 break;
+            case "rotateAvatarOnMusic":
+                rotateAvatarOnMusic = value;
+                break;
+            case "hideSendAsChannel":
+                hideSendAsChannel = value;
+                break;
         }
+    }
+
+    public static void setCustomInputHint(String hint) {
+        customInputHint = hint != null ? hint.trim() : "";
+        getPrefs().edit().putString("customInputHint", customInputHint).apply();
     }
 
     public static String maskPhoneWithSpoilers(String originalText) {

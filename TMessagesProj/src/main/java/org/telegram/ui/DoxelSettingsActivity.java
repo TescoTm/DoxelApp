@@ -1,7 +1,10 @@
 package org.telegram.ui;
 
 import android.content.Context;
+import android.text.InputType;
+import android.text.TextUtils;
 import android.view.View;
+import android.widget.FrameLayout;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DoxelConfig;
@@ -10,7 +13,10 @@ import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.AlertDialog;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.BulletinFactory;
+import org.telegram.ui.Components.EditTextBoldCursor;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 import org.telegram.ui.Components.UItem;
 import org.telegram.ui.Components.UniversalAdapter;
@@ -36,6 +42,10 @@ public class DoxelSettingsActivity extends UniversalFragment {
     private static final int ID_DISABLE_SWIPE_REPLY = 14;
     private static final int ID_DISABLE_NEXT_CHANNEL = 15;
     private static final int ID_CONFIRM_CALLS = 16;
+    private static final int ID_ROTATE_AVATAR_MUSIC = 17;
+    private static final int ID_CUSTOM_INPUT_HINT = 18;
+    private static final int ID_HIDE_SEND_AS = 19;
+    private static final int ID_BUBBLE_RADIUS = 20;
 
     private static boolean isFa() {
         return LocaleController.isRTL;
@@ -120,6 +130,20 @@ public class DoxelSettingsActivity extends UniversalFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(tr("شخصی‌سازی چت و رسانه", "Chats & Media")));
+        items.add(UItem.asCheck(ID_ROTATE_AVATAR_MUSIC, tr("حرکت آواتار کانال هنگام پخش آهنگ", "Animate avatar when music plays"))
+                .setChecked(DoxelConfig.rotateAvatarOnMusic));
+        items.add(UItem.asButton(
+                ID_CUSTOM_INPUT_HINT,
+                tr("متن کادر تایپ پیام", "Message input placeholder"),
+                TextUtils.isEmpty(DoxelConfig.customInputHint) ? tr("پیش‌فرض", "Default") : DoxelConfig.customInputHint
+        ));
+        items.add(UItem.asCheck(ID_HIDE_SEND_AS, tr("مخفی کردن دکمه ارسال با نام کانال", "Hide Send-as-Channel button"))
+                .setChecked(DoxelConfig.hideSendAsChannel));
+        items.add(UItem.asButton(
+                ID_BUBBLE_RADIUS,
+                tr("گردی گوشه حباب پیام‌ها", "Message bubble radius"),
+                SharedConfig.bubbleRadius + "dp"
+        ));
         items.add(UItem.asCheck(ID_MAX_VIDEO_QUALITY, tr("ارسال ویدیوها با حداکثر کیفیت", "Send videos at max quality"))
                 .setChecked(DoxelConfig.sendMaxVideoQuality));
         items.add(UItem.asCheck(ID_DISABLE_TAIL, tr("حذف دنباله حباب پیام‌ها", "Disable message bubble tail"))
@@ -190,6 +214,18 @@ public class DoxelSettingsActivity extends UniversalFragment {
             case ID_CONFIRM_CALLS:
                 DoxelConfig.setBoolean("confirmCalls", !DoxelConfig.confirmCalls);
                 break;
+            case ID_ROTATE_AVATAR_MUSIC:
+                DoxelConfig.setBoolean("rotateAvatarOnMusic", !DoxelConfig.rotateAvatarOnMusic);
+                break;
+            case ID_CUSTOM_INPUT_HINT:
+                showCustomInputHintDialog();
+                return;
+            case ID_HIDE_SEND_AS:
+                DoxelConfig.setBoolean("hideSendAsChannel", !DoxelConfig.hideSendAsChannel);
+                break;
+            case ID_BUBBLE_RADIUS:
+                showBubbleRadiusDialog();
+                return;
             default:
                 return;
         }
@@ -218,6 +254,67 @@ public class DoxelSettingsActivity extends UniversalFragment {
         }, (dialog, which) -> {
             int newClass = 2 - which;
             SharedConfig.overrideDevicePerformanceClass(newClass);
+            if (listView != null && listView.adapter != null) {
+                listView.adapter.update(true);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showCustomInputHintDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(tr("متن دلخواه کادر تایپ", "Custom input placeholder"));
+        FrameLayout container = new FrameLayout(getParentActivity());
+        EditTextBoldCursor editText = new EditTextBoldCursor(getParentActivity());
+        editText.setTextSize(16);
+        editText.setTextColor(Theme.getColor(Theme.key_dialogTextBlack, getResourceProvider()));
+        editText.setHintTextColor(Theme.getColor(Theme.key_dialogTextHint, getResourceProvider()));
+        editText.setLineColors(Theme.getColor(Theme.key_dialogInputField, getResourceProvider()), Theme.getColor(Theme.key_dialogInputFieldActivated, getResourceProvider()), Theme.getColor(Theme.key_text_RedBold, getResourceProvider()));
+        editText.setHint(tr("مثلاً: Doxel یا پیام...", "e.g. Doxel or Message..."));
+        editText.setSingleLine(true);
+        editText.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
+        editText.setText(DoxelConfig.customInputHint);
+        if (!TextUtils.isEmpty(DoxelConfig.customInputHint)) {
+            editText.setSelection(DoxelConfig.customInputHint.length());
+        }
+        container.addView(editText, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 0, 24, 8, 24, 8));
+        builder.setView(container);
+        builder.setPositiveButton(LocaleController.getString(R.string.OK), (d, w) -> {
+            DoxelConfig.setCustomInputHint(editText.getText() != null ? editText.getText().toString() : "");
+            if (listView != null && listView.adapter != null) {
+                listView.adapter.update(true);
+            }
+        });
+        builder.setNeutralButton(tr("پیش‌فرض", "Reset"), (d, w) -> {
+            DoxelConfig.setCustomInputHint("");
+            if (listView != null && listView.adapter != null) {
+                listView.adapter.update(true);
+            }
+        });
+        builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
+        showDialog(builder.create());
+    }
+
+    private void showBubbleRadiusDialog() {
+        if (getParentActivity() == null) {
+            return;
+        }
+        final int[] values = new int[]{6, 12, 17, 22};
+        final CharSequence[] labels = new CharSequence[]{
+                tr("کم (6dp)", "Compact (6dp)"),
+                tr("متوسط (12dp)", "Medium (12dp)"),
+                tr("پیش‌فرض (17dp)", "Default (17dp)"),
+                tr("بسیار گرد (22dp)", "Rounded (22dp)")
+        };
+        AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
+        builder.setTitle(tr("گردی گوشه حباب پیام‌ها", "Message bubble radius"));
+        builder.setItems(labels, (d, which) -> {
+            SharedConfig.bubbleRadius = values[which];
+            SharedConfig.saveConfig();
             if (listView != null && listView.adapter != null) {
                 listView.adapter.update(true);
             }
