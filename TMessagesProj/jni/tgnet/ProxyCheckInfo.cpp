@@ -12,7 +12,7 @@
 
 ProxyCheckInfo::~ProxyCheckInfo() {
 #ifdef ANDROID
-    if (ptr1 != nullptr) {
+    if (ptr1 != nullptr && instanceNum >= 0 && instanceNum < MAX_ACCOUNT_COUNT && jniEnv[instanceNum] != nullptr) {
         DEBUG_DELREF("tgnet (2) request ptr1");
         jniEnv[instanceNum]->DeleteGlobalRef(ptr1);
         ptr1 = nullptr;

@@ -7044,14 +7044,26 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         listViews.moved();
     }
 
+    private int lastDoxelResumeSig = -1;
+
     @Override
     public void onResume() {
         super.onResume();
         additionNavigationBarHeight = (hasMainTabs && DoxelConfig.showBottomTabs) ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
         additionFloatingButtonOffset = (hasMainTabs && DoxelConfig.showBottomTabs) ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
+        int curSig = (DoxelConfig.hideSearchBarInChats ? 1 : 0)
+                | (DoxelConfig.hideAllChatsTab ? 2 : 0)
+                | (DoxelConfig.hideFolderCounter ? 4 : 0)
+                | (DoxelConfig.showFoldersAtBottom ? 8 : 0)
+                | (DoxelConfig.folderNameAsTitle ? 16 : 0)
+                | (DoxelConfig.showBottomTabs ? 32 : 0);
+        boolean doxelChanged = lastDoxelResumeSig != -1 && lastDoxelResumeSig != curSig;
+        lastDoxelResumeSig = curSig;
         checkUi_searchFieldVisibility();
         if (filterTabsView != null) {
-            updateFilterTabs(true, false);
+            if (doxelChanged) {
+                updateFilterTabs(true, false);
+            }
             filterTabsView.invalidate();
         }
         if (viewPages != null && viewPages.length > 0 && viewPages[0] != null) {
@@ -7059,7 +7071,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             if (flts != null && viewPages[0].selectedType >= 0 && viewPages[0].selectedType < flts.size()) {
                 updateDoxelFolderTitle(flts.get(viewPages[0].selectedType));
             }
-            if (viewPages[0].listView != null) {
+            if (doxelChanged && viewPages[0].listView != null) {
                 viewPages[0].listView.requestLayout();
             }
         }

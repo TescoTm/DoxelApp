@@ -24,10 +24,10 @@ public class DoxelConfig {
     private static final String PREFS_NAME = "doxelconfig";
     private static final char[] SPOILER_CHARS = new char[]{'⠌', '⡢', '⢑', '⠨', '⠥', '⠮', '⡑'};
 
-    public static boolean hidePhoneNumber;
-    public static boolean showPhoneCountry;
-    public static boolean showProfileIdDc;
-    public static boolean sendMaxVideoQuality;
+    public static boolean hidePhoneNumber = true;
+    public static boolean showPhoneCountry = true;
+    public static boolean showProfileIdDc = true;
+    public static boolean sendMaxVideoQuality = true;
     public static boolean showMessageSeconds;
     public static boolean disableMessageTail;
     public static boolean hideKeyboardOnScroll;
@@ -35,18 +35,18 @@ public class DoxelConfig {
     public static boolean disableNextChannel;
     public static boolean confirmCalls;
     public static boolean lowMemoryWarning;
-    public static boolean rotateAvatarOnMusic;
+    public static boolean rotateAvatarOnMusic = true;
     public static boolean hideSendAsChannel;
-    public static boolean profileFullColor;
-    public static boolean editTextSuggestionsFix;
+    public static boolean profileFullColor = true;
+    public static boolean editTextSuggestionsFix = true;
     public static boolean replacePunctuationMarks;
     public static boolean oldTimeStyle;
     public static int audioSource;
-    public static String customInputHint;
-    public static String geminiApiKey;
-    public static String geminiModelName;
-    public static String geminiSystemPrompt;
-    public static int geminiTemperature;
+    public static String customInputHint = "";
+    public static String geminiApiKey = "";
+    public static String geminiModelName = "gemini-2.5-flash";
+    public static String geminiSystemPrompt = "";
+    public static int geminiTemperature = 7;
 
     // General
     public static boolean silenceNonContacts;
@@ -67,7 +67,7 @@ public class DoxelConfig {
     public static boolean snowflakes;
     public static boolean oneUiSwitch;
     public static boolean disableDividers;
-    public static boolean iosSections;
+    public static boolean iosSections = true;
     public static int glareEffects; // 0 = Default, 1 = Subtle, 2 = Disabled
 
     // Folders
@@ -80,15 +80,15 @@ public class DoxelConfig {
     public static boolean showFoldersAtBottom;
 
     // Bottom Tabs Organizer
-    public static boolean showBottomTabs;
-    public static boolean showBottomTabsTitles;
+    public static boolean showBottomTabs = true;
+    public static boolean showBottomTabsTitles = true;
     public static boolean alwaysSearchInChats;
-    public static boolean tabShowNews;
-    public static boolean tabShowChats;
-    public static boolean tabShowContacts;
-    public static boolean tabShowSettings;
-    public static boolean tabShowCalls;
-    public static boolean tabShowProfile;
+    public static boolean tabShowNews = true;
+    public static boolean tabShowChats = true;
+    public static boolean tabShowContacts = true;
+    public static boolean tabShowSettings = true;
+    public static boolean tabShowCalls = true;
+    public static boolean tabShowProfile = true;
 
     private static boolean loaded;
     private static List<String[]> countryEntries;

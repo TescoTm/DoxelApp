@@ -1266,6 +1266,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             return;
         }
 
+        if (fadeView == null) {
+            return;
+        }
         final float animatedPosition = viewPager.getPositionAnimated();
         final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
         final float hide = 1f - AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 1f, navigationBarHeight);
@@ -1280,6 +1283,9 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private void checkUi_tabsPosition() {
+        if (tabsViewWrapper == null || tabsView == null) {
+            return;
+        }
         if (!DoxelConfig.showBottomTabs) {
             tabsViewWrapper.setVisibility(View.GONE);
             tabsView.setClickable(false);
