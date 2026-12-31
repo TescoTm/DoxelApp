@@ -1845,7 +1845,9 @@ public class DialogsAdapter extends RecyclerListView.SelectionAdapter implements
                 }
             }
 
-            if (communityId == 0 && !forceShowEmptyCell && dialogsType != 7 && dialogsType != 8 && !MessagesController.getInstance(currentAccount).isDialogsEndReached(folderId)) {
+            final boolean stillLoadingDialogs = !MessagesController.getInstance(currentAccount).isDialogsEndReached(folderId)
+                    || ((dialogsType == 7 || dialogsType == 8) && !MessagesController.getInstance(currentAccount).isServerDialogsEndReached(folderId));
+            if (communityId == 0 && !forceShowEmptyCell && stillLoadingDialogs && ((dialogsType != 7 && dialogsType != 8) || dialogsCount > 0)) {
                 if (dialogsCount != 0) {
                     itemInternals.add(new ItemInternal(VIEW_TYPE_FLICKER));
                 }

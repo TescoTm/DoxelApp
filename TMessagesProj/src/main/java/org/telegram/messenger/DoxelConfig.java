@@ -69,6 +69,9 @@ public class DoxelConfig {
     public static boolean disableDividers;
     public static boolean iosSections = true;
     public static int glareEffects; // 0 = Default, 1 = Subtle, 2 = Disabled
+    public static String customHeaderTitle = "Doxel";
+    public static int headerTitleStyle; // 0 = Bold Clean, 1 = Accent Pill, 2 = Monospace Tech, 3 = Serif Classic, 4 = Telegram Logo
+    public static boolean loadAllDialogs = true;
 
     // Folders
     public static boolean hideAllChatsTab;
@@ -80,6 +83,7 @@ public class DoxelConfig {
     public static boolean showFoldersAtBottom;
 
     // Bottom Tabs Organizer
+    public static final String DEFAULT_BOTTOM_TABS_ORDER = "news,chats,contacts,settings,calls,profile";
     public static boolean showBottomTabs = true;
     public static boolean showBottomTabsTitles = true;
     public static boolean alwaysSearchInChats;
@@ -89,6 +93,8 @@ public class DoxelConfig {
     public static boolean tabShowSettings = true;
     public static boolean tabShowCalls = true;
     public static boolean tabShowProfile = true;
+    public static boolean bottomTabsCustomVisibility;
+    public static String bottomTabsOrder = DEFAULT_BOTTOM_TABS_ORDER;
 
     private static boolean loaded;
     private static List<String[]> countryEntries;
@@ -149,6 +155,9 @@ public class DoxelConfig {
         disableDividers = prefs.getBoolean("disableDividers", false);
         iosSections = prefs.getBoolean("iosSections", true);
         glareEffects = prefs.getInt("glareEffects", 0);
+        customHeaderTitle = prefs.getString("customHeaderTitle", "Doxel");
+        headerTitleStyle = prefs.getInt("headerTitleStyle", 0);
+        loadAllDialogs = prefs.getBoolean("loadAllDialogs", true);
 
         hideAllChatsTab = prefs.getBoolean("hideAllChatsTab", false);
         hideFolderCounter = prefs.getBoolean("hideFolderCounter", false);
@@ -167,6 +176,8 @@ public class DoxelConfig {
         tabShowSettings = prefs.getBoolean("tabShowSettings", true);
         tabShowCalls = prefs.getBoolean("tabShowCalls", true);
         tabShowProfile = prefs.getBoolean("tabShowProfile", true);
+        bottomTabsCustomVisibility = prefs.getBoolean("bottomTabsCustomVisibility", false);
+        bottomTabsOrder = prefs.getString("bottomTabsOrder", DEFAULT_BOTTOM_TABS_ORDER);
         loaded = true;
     }
 
@@ -319,6 +330,12 @@ public class DoxelConfig {
             case "tabShowProfile":
                 tabShowProfile = value;
                 break;
+            case "loadAllDialogs":
+                loadAllDialogs = value;
+                break;
+            case "bottomTabsCustomVisibility":
+                bottomTabsCustomVisibility = value;
+                break;
         }
     }
 
@@ -340,6 +357,8 @@ public class DoxelConfig {
             glareEffects = Math.max(0, Math.min(2, value));
         } else if ("folderTabStyle".equals(key)) {
             folderTabStyle = Math.max(0, Math.min(3, value));
+        } else if ("headerTitleStyle".equals(key)) {
+            headerTitleStyle = Math.max(0, Math.min(4, value));
         }
     }
 
@@ -352,6 +371,10 @@ public class DoxelConfig {
             geminiModelName = TextUtils.isEmpty(v) ? "gemini-2.5-flash" : v;
         } else if ("geminiSystemPrompt".equals(key)) {
             geminiSystemPrompt = v;
+        } else if ("customHeaderTitle".equals(key)) {
+            customHeaderTitle = v;
+        } else if ("bottomTabsOrder".equals(key)) {
+            bottomTabsOrder = TextUtils.isEmpty(v) ? DEFAULT_BOTTOM_TABS_ORDER : v;
         }
     }
 
@@ -596,6 +619,91 @@ public class DoxelConfig {
             case 2: return fa ? "خاموش" : "Disabled";
             default: return fa ? "پیش‌فرض" : "Default";
         }
+    }
+
+    public static String getHeaderTitleStyleLabel(boolean fa) {
+        switch (headerTitleStyle) {
+            case 1: return fa ? "رنگی مدرن (Accent Bold)" : "Accent Bold";
+            case 2: return fa ? "تایپ فنی (Monospace)" : "Monospace";
+            case 3: return fa ? "کلاسیک (Serif)" : "Classic Serif";
+            case 4: return fa ? "لوگوی تلگرام" : "Telegram Logo";
+            default: return fa ? "بولد مدرن (Doxel Clean)" : "Doxel Bold";
+        }
+    }
+
+    public static List<String> getBottomTabsOrderList() {
+        String[] defaults = DEFAULT_BOTTOM_TABS_ORDER.split(",");
+        ArrayList<String> out = new ArrayList<>();
+        if (!TextUtils.isEmpty(bottomTabsOrder)) {
+            for (String raw : bottomTabsOrder.split(",")) {
+                String k = raw.trim().toLowerCase(Locale.US);
+                for (String def : defaults) {
+                    if (def.equals(k) && !out.contains(k)) {
+                        out.add(k);
+                    }
+                }
+            }
+        }
+        for (String def : defaults) {
+            if (!out.contains(def)) {
+                out.add(def);
+            }
+        }
+        return out;
+    }
+
+    public static void setBottomTabsOrderList(List<String> order) {
+        if (order == null || order.isEmpty()) {
+            setString("bottomTabsOrder", DEFAULT_BOTTOM_TABS_ORDER);
+            return;
+        }
+        StringBuilder sb = new StringBuilder();
+        for (String item : order) {
+            if (!TextUtils.isEmpty(item)) {
+                if (sb.length() > 0) sb.append(",");
+                sb.append(item.trim().toLowerCase(Locale.US));
+            }
+        }
+        setString("bottomTabsOrder", sb.toString());
+    }
+
+    public static boolean isBottomTabVisible(String key) {
+        if ("news".equals(key)) return tabShowNews;
+        if ("chats".equals(key)) return tabShowChats;
+        if ("contacts".equals(key)) return tabShowContacts;
+        if ("settings".equals(key)) return tabShowSettings;
+        if ("calls".equals(key)) return tabShowCalls;
+        if ("profile".equals(key)) return tabShowProfile;
+        return true;
+    }
+
+    public static boolean isBottomTabEffectiveVisible(String key, boolean newsTabShown, boolean callsTabShown) {
+        if (!bottomTabsCustomVisibility) {
+            if ("news".equals(key)) return newsTabShown && tabShowNews;
+            if ("contacts".equals(key)) return !newsTabShown && tabShowContacts;
+            if ("settings".equals(key)) return !callsTabShown && tabShowSettings;
+            if ("calls".equals(key)) return callsTabShown && tabShowCalls;
+        }
+        return isBottomTabVisible(key);
+    }
+
+    public static void ensureCustomTabsVisibilityInitialized(boolean newsTabShown, boolean callsTabShown) {
+        if (!bottomTabsCustomVisibility) {
+            setBoolean("tabShowNews", newsTabShown && tabShowNews);
+            setBoolean("tabShowContacts", !newsTabShown && tabShowContacts);
+            setBoolean("tabShowSettings", !callsTabShown && tabShowSettings);
+            setBoolean("tabShowCalls", callsTabShown && tabShowCalls);
+            setBoolean("bottomTabsCustomVisibility", true);
+        }
+    }
+
+    public static void setBottomTabVisible(String key, boolean visible) {
+        if ("news".equals(key)) setBoolean("tabShowNews", visible);
+        else if ("chats".equals(key)) setBoolean("tabShowChats", visible);
+        else if ("contacts".equals(key)) setBoolean("tabShowContacts", visible);
+        else if ("settings".equals(key)) setBoolean("tabShowSettings", visible);
+        else if ("calls".equals(key)) setBoolean("tabShowCalls", visible);
+        else if ("profile".equals(key)) setBoolean("tabShowProfile", visible);
     }
 
     public static void cleanupHeap() {

@@ -59,7 +59,11 @@ import android.text.SpannableStringBuilder;
 import android.text.Spanned;
 import android.text.TextPaint;
 import android.text.TextUtils;
+import android.text.style.ForegroundColorSpan;
 import android.text.style.ImageSpan;
+import android.text.style.StyleSpan;
+import android.text.style.TypefaceSpan;
+import android.graphics.Typeface;
 import android.util.LongSparseArray;
 import android.util.Property;
 import android.util.StateSet;
@@ -3452,9 +3456,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 // a new drawable (also when the view is recreated after a theme switch made elsewhere): remember its tint, the
                 // theme hook only recolors when the color differs from the last one applied
                 logoDrawable.setColorFilter(lastLogoDrawableColor = getThemedColor(Theme.key_telegram_color_dialogsLogo), PorterDuff.Mode.MULTIPLY);
-                SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
-                ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                actionBar.setTitle(ssb, statusDrawable);
+                updateDoxelFolderTitle(null);
                 updateStatus(UserConfig.getInstance(currentAccount).getCurrentUser(), false);
             }
             if (folderId == 0) {
@@ -6797,12 +6799,30 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return;
         }
         if (DoxelConfig.folderNameAsTitle && filter != null && !filter.isDefault() && !TextUtils.isEmpty(filter.name)) {
-            actionBar.setTitle(filter.name, null);
-        } else if (logoDrawable != null) {
+            actionBar.setTitle(filter.name, statusDrawable);
+            return;
+        }
+        if (DoxelConfig.headerTitleStyle == 4 && logoDrawable != null) {
             SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
             ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             actionBar.setTitle(ssb, statusDrawable);
+            return;
         }
+        String custom = !TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? DoxelConfig.customHeaderTitle : "Doxel";
+        SpannableStringBuilder ssb = new SpannableStringBuilder(custom);
+        if (DoxelConfig.headerTitleStyle == 1) {
+            ssb.setSpan(new ForegroundColorSpan(getThemedColor(Theme.key_telegram_color_dialogsLogo)), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ssb.setSpan(new StyleSpan(Typeface.BOLD), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        } else if (DoxelConfig.headerTitleStyle == 2) {
+            ssb.setSpan(new TypefaceSpan("monospace"), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ssb.setSpan(new StyleSpan(Typeface.BOLD), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        } else if (DoxelConfig.headerTitleStyle == 3) {
+            ssb.setSpan(new TypefaceSpan("serif"), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ssb.setSpan(new StyleSpan(Typeface.BOLD), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        } else {
+            ssb.setSpan(new StyleSpan(Typeface.BOLD), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        actionBar.setTitle(ssb, statusDrawable);
     }
 
     private boolean scrollBarVisible = true;
@@ -7045,6 +7065,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int lastDoxelResumeSig = -1;
+    private String lastDoxelTitleSig = "";
 
     @Override
     public void onResume() {
@@ -7056,9 +7077,13 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 | (DoxelConfig.hideFolderCounter ? 4 : 0)
                 | (DoxelConfig.showFoldersAtBottom ? 8 : 0)
                 | (DoxelConfig.folderNameAsTitle ? 16 : 0)
-                | (DoxelConfig.showBottomTabs ? 32 : 0);
-        boolean doxelChanged = lastDoxelResumeSig != -1 && lastDoxelResumeSig != curSig;
+                | (DoxelConfig.showBottomTabs ? 32 : 0)
+                | ((DoxelConfig.headerTitleStyle & 7) << 6)
+                | ((DoxelConfig.glareEffects & 3) << 9);
+        String curTitleSig = DoxelConfig.customHeaderTitle != null ? DoxelConfig.customHeaderTitle : "";
+        boolean doxelChanged = lastDoxelResumeSig != -1 && (lastDoxelResumeSig != curSig || !TextUtils.equals(lastDoxelTitleSig, curTitleSig));
         lastDoxelResumeSig = curSig;
+        lastDoxelTitleSig = curTitleSig;
         checkUi_searchFieldVisibility();
         if (filterTabsView != null) {
             if (doxelChanged) {
@@ -7917,7 +7942,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
         }
-        if (visibleItemCount > 0 && lastVisibleItem >= getDialogsArray(currentAccount, viewPage.dialogsType, folderId, dialogsListFrozen).size() - 10 ||
+        ArrayList<TLGen_Dialog> pageDialogs = getDialogsArray(currentAccount, viewPage.dialogsType, folderId, dialogsListFrozen);
+        boolean isFolderPage = viewPage.dialogsType == 7 || viewPage.dialogsType == 8;
+        if (visibleItemCount > 0 && lastVisibleItem >= pageDialogs.size() - 10 ||
+                (isFolderPage && pageDialogs.size() < 25 && !getMessagesController().isServerDialogsEndReached(folderId)) ||
                 visibleItemCount == 0 && (viewPage.dialogsType == 7 || viewPage.dialogsType == 8 || isPageUnreadOnly(viewPage)) && !getMessagesController().isDialogsEndReached(folderId)) {
             loadFromCache = !getMessagesController().isDialogsEndReached(folderId);
             if (loadFromCache || !getMessagesController().isServerDialogsEndReached(folderId)) {

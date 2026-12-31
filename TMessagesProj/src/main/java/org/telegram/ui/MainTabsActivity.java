@@ -326,6 +326,35 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         updateLayout();
     }
 
+    private String lastBottomTabsOrder;
+    private int lastGlareEffects = -1;
+
+    private int tabKeyToIndex(String key) {
+        if ("news".equals(key)) return INDEX_NEWS;
+        if ("chats".equals(key)) return INDEX_CHATS;
+        if ("contacts".equals(key)) return INDEX_CONTACTS;
+        if ("settings".equals(key)) return INDEX_SETTINGS;
+        if ("calls".equals(key)) return INDEX_CALLS;
+        if ("profile".equals(key)) return INDEX_PROFILE;
+        return INDEX_CHATS;
+    }
+
+    private void rebuildTabsInView() {
+        if (tabsView == null || tabs == null) {
+            return;
+        }
+        tabsView.removeAllViews();
+        java.util.List<String> order = DoxelConfig.getBottomTabsOrderList();
+        for (String key : order) {
+            int index = tabKeyToIndex(key);
+            if (index >= 0 && index < tabs.length && tabs[index] != null) {
+                tabsView.addView(tabs[index]);
+                tabsView.setViewVisible(tabs[index], true, false);
+            }
+        }
+        lastBottomTabsOrder = DoxelConfig.bottomTabsOrder;
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -334,13 +363,28 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         checkUnreadCount(true);
         checkOptionalTabs();
         checkReplacedFragments(false);
+        if (lastBottomTabsOrder != null && !android.text.TextUtils.equals(lastBottomTabsOrder, DoxelConfig.bottomTabsOrder)) {
+            rebuildTabsInView();
+        }
         checkUi_optionalTabsVisible(false);
+        if (lastGlareEffects != DoxelConfig.glareEffects) {
+            lastGlareEffects = DoxelConfig.glareEffects;
+            if (tabsViewBackground != null) {
+                tabsViewBackground.updateColors();
+            }
+            if (tabsView != null) {
+                tabsView.invalidate();
+            }
+        }
         if (tabs != null) {
             for (GlassTabView tab : tabs) {
                 if (tab != null) {
                     tab.updateTitleVisibility();
                 }
             }
+        }
+        if (viewPager != null) {
+            selectTab(viewPager.getCurrentPosition(), false);
         }
         checkUi_tabsPosition();
         checkUi_fadeView();
@@ -404,7 +448,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         tabsView.addTabToIgnoreClick(tabs[INDEX_CALLS]);
         tabsView.addTabToIgnoreClick(tabs[INDEX_PROFILE]);
 
-        for (final int index : TABS_ORDER) {
+        for (final String key : DoxelConfig.getBottomTabsOrderList()) {
+            final int index = tabKeyToIndex(key);
             final GlassTabView view = tabs[index];
 
             tabs[index].setOnClickListener(new View.OnClickListener() {
@@ -424,10 +469,28 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
                         if (index == INDEX_CHATS) {
                             presentFragment(ChatActivity.of(getUserConfig().getClientUserId()));
                             return;
-                        } else if (index == INDEX_PROFILE || (index == INDEX_SETTINGS && !DoxelConfig.tabShowProfile)) {
+                        } else if (index == INDEX_PROFILE || (index == INDEX_SETTINGS && !DoxelConfig.isBottomTabEffectiveVisible("profile", newsTabShown, callsTabShown))) {
                             openAccountSelector(v);
                             return;
                         }
+                    }
+
+                    if (index == INDEX_CONTACTS && newsTabShown) {
+                        Bundle args = new Bundle();
+                        args.putBoolean("needPhonebook", true);
+                        args.putBoolean("needFinishFragment", false);
+                        presentFragment(new ContactsActivity(args));
+                        return;
+                    }
+                    if (index == INDEX_SETTINGS && callsTabShown) {
+                        presentFragment(new SettingsActivity(new Bundle()));
+                        return;
+                    }
+                    if (index == INDEX_CALLS && !callsTabShown) {
+                        Bundle args = new Bundle();
+                        args.putBoolean("needFinishFragment", false);
+                        presentFragment(new CallLogActivity(args));
+                        return;
                     }
 
                     final int position = indexToPosition(index); // News moves Chats: the position is the one now
@@ -448,6 +511,8 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
             tabsView.addView(tabs[index]);
             tabsView.setViewVisible(view, true, false);
         }
+        lastBottomTabsOrder = DoxelConfig.bottomTabsOrder;
+        lastGlareEffects = DoxelConfig.glareEffects;
         checkUi_optionalTabsVisible(false);
 
         selectTab(viewPager.getCurrentPosition(), false);
@@ -1201,11 +1266,11 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private void checkUi_optionalTabsVisible(boolean animated) {
         if (tabsView != null) {
-            tabsView.setViewVisible(tabs[INDEX_NEWS], newsTabShown && DoxelConfig.tabShowNews, animated);
+            tabsView.setViewVisible(tabs[INDEX_NEWS], DoxelConfig.isBottomTabEffectiveVisible("news", newsTabShown, callsTabShown) && getMessagesController().newsFeedAllowed(), animated);
             tabsView.setViewVisible(tabs[INDEX_CHATS], DoxelConfig.tabShowChats, animated);
-            tabsView.setViewVisible(tabs[INDEX_CONTACTS], !newsTabShown && DoxelConfig.tabShowContacts, animated);
-            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callsTabShown && DoxelConfig.tabShowSettings, animated);
-            tabsView.setViewVisible(tabs[INDEX_CALLS], callsTabShown && DoxelConfig.tabShowCalls, animated);
+            tabsView.setViewVisible(tabs[INDEX_CONTACTS], DoxelConfig.isBottomTabEffectiveVisible("contacts", newsTabShown, callsTabShown), animated);
+            tabsView.setViewVisible(tabs[INDEX_SETTINGS], DoxelConfig.isBottomTabEffectiveVisible("settings", newsTabShown, callsTabShown), animated);
+            tabsView.setViewVisible(tabs[INDEX_CALLS], DoxelConfig.isBottomTabEffectiveVisible("calls", newsTabShown, callsTabShown), animated);
             tabsView.setViewVisible(tabs[INDEX_PROFILE], DoxelConfig.tabShowProfile, animated);
         }
     }

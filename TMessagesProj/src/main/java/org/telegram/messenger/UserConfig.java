@@ -329,6 +329,13 @@ public class UserConfig extends BaseController {
                 }
                 preferences.edit().putBoolean("dialogsLoadOffsetFixed", true).commit();
             }
+            if (!preferences.getBoolean("doxelDialogsOffsetReset2", false)) {
+                if (hasValidDialogLoadIds && getTotalDialogsCount(0) < 1500) {
+                    setDialogsLoadOffset(0, 0, 0, 0, 0, 0, 0);
+                    setTotalDialogsCount(0, 0);
+                }
+                preferences.edit().putBoolean("doxelDialogsOffsetReset2", true).commit();
+            }
             sharingMyLocationUntil = preferences.getInt("sharingMyLocationUntil", 0);
             lastMyLocationShareTime = preferences.getInt("lastMyLocationShareTime", 0);
             filtersLoaded = preferences.getBoolean("filtersLoaded", false);

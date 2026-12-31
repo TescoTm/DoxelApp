@@ -1,15 +1,30 @@
 package org.telegram.ui;
 
 import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.text.InputType;
 import android.text.TextUtils;
+import android.util.TypedValue;
+import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
+import android.view.MotionEvent;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
+
+import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.DoxelConfig;
 import org.telegram.messenger.DoxelGeminiClient;
+import org.telegram.messenger.LiteMode;
 import org.telegram.messenger.LocaleController;
+import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.R;
 import org.telegram.messenger.SharedConfig;
 import org.telegram.messenger.UserConfig;
@@ -25,6 +40,7 @@ import org.telegram.ui.Components.UniversalAdapter;
 import org.telegram.ui.Components.UniversalFragment;
 
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 
 public class DoxelSettingsActivity extends UniversalFragment {
@@ -67,6 +83,7 @@ public class DoxelSettingsActivity extends UniversalFragment {
     private static final int ID_DOWNLOAD_BOOST = 39;
     private static final int ID_UPLOAD_BOOST = 40;
     private static final int ID_SLOW_NETWORK = 41;
+    private static final int ID_LOAD_ALL_DIALOGS = 42;
 
     // Appearance
     private static final int ID_CENTER_TITLE = 50;
@@ -77,6 +94,8 @@ public class DoxelSettingsActivity extends UniversalFragment {
     private static final int ID_IOS_SECTIONS = 55;
     private static final int ID_GLARE_EFFECTS = 56;
     private static final int ID_APP_ICON_LINK = 57;
+    private static final int ID_CUSTOM_HEADER_TITLE = 58;
+    private static final int ID_HEADER_TITLE_STYLE = 59;
 
     // Folders
     private static final int ID_HIDE_ALL_CHATS = 60;
@@ -98,6 +117,7 @@ public class DoxelSettingsActivity extends UniversalFragment {
     private static final int ID_TAB_SETTINGS = 76;
     private static final int ID_TAB_CALLS = 77;
     private static final int ID_TAB_PROFILE = 78;
+    private static final int ID_BOTTOM_TABS_RESET = 79;
 
     // Chats, Keyboard & Media
     private static final int ID_AUDIO_SOURCE = 80;
@@ -216,15 +236,19 @@ public class DoxelSettingsActivity extends UniversalFragment {
     }
 
     private void fillHome(ArrayList<UItem> items) {
+        if (getContext() != null) {
+            items.add(UItem.asCustom(createDoxelHeroBanner(getContext())));
+        }
         items.add(UItem.asHeader(tr("دسته‌بندی تنظیمات Doxel", "Doxel Customization")));
-        items.add(UItem.asButton(ID_NAV_GENERAL, R.drawable.msg_settings, tr("عمومی (General)", "General"), tr("اعلان، استوری، شبکه", "Notifications, Stories, Network")));
-        items.add(UItem.asButton(ID_NAV_APPEARANCE, R.drawable.msg_theme, tr("ظاهر و رابط کاربری (Appearance)", "Appearance"), tr("تم، برف، سوییچ OneUI", "Header, Switches, Sections")));
+        items.add(UItem.asButton(ID_NAV_GENERAL, R.drawable.msg_settings, tr("عمومی و همگام‌سازی (General)", "General"), tr("اعلان، استوری، لود کامل چت‌ها", "Notifications, Stories, Full Chat Sync")));
+        items.add(UItem.asButton(ID_NAV_APPEARANCE, R.drawable.msg_theme, tr("ظاهر، اسم و تایپ (Appearance)", "Appearance"), tr("اسم هدر، فونت، شیشه، برف", "Header name, Style, Glare, Switches")));
         items.add(UItem.asButton(ID_NAV_FOLDERS, R.drawable.msg_folders, tr("پوشه‌ها (Folders)", "Folders"), tr("شمارنده، استایل، نمایش در پایین", "Position, Style, Counters")));
-        items.add(UItem.asButton(ID_NAV_BOTTOM_TABS, R.drawable.msg_folders_private, tr("تب‌های پایین (Bottom Tabs)", "Bottom tabs organizer"), tr("نمایش، عناوین و ترتیب تب‌ها", "Show, titles & per-tab toggles")));
+        items.add(UItem.asButton(ID_NAV_BOTTOM_TABS, R.drawable.msg_folders_private, tr("تب‌های پایین (جابجایی و نمایش)", "Bottom tabs organizer"), tr("کشیدن برای جابجایی، فعال/غیرفعال", "Drag to reorder & toggles")));
         items.add(UItem.asButton(ID_NAV_PROFILE, R.drawable.msg_addbot, tr("پروفایل و ۲۰ حساب کاربری", "Profile & 20 Accounts"), UserConfig.getActivatedAccountsCount() + " / " + UserConfig.MAX_ACCOUNT_COUNT));
         items.add(UItem.asButton(ID_NAV_CHATS, R.drawable.msg_stories_archive, tr("چت‌ها، کیبورد و صدا", "Chats, Keyboard & Media")));
-        items.add(UItem.asButton(ID_NAV_AI_EXP, R.drawable.msg_bot, tr("هوش مصنوعی و عملکرد (AI & Experimental)", "AI & Experimental"), DoxelConfig.geminiModelName));
-        items.add(UItem.asShadow(tr("تمام امکانات شخصی‌سازی و هوش مصنوعی در بخش‌های مجزا برای دسترسی سریع‌تر دسته‌بندی شده‌اند.", "All customization, appearance, folders, bottom tabs and AI controls.")));
+        items.add(UItem.asButton(ID_PERF_CLASS, R.drawable.settings_power, tr("پرفورمنس و گرافیک (Performance)", "Performance Mode"), SharedConfig.performanceClassName(SharedConfig.getDevicePerformanceClass())));
+        items.add(UItem.asButton(ID_NAV_AI_EXP, R.drawable.msg_bot, tr("هوش مصنوعی و حافظه (AI & Experimental)", "AI & Experimental"), DoxelConfig.geminiModelName));
+        items.add(UItem.asShadow(tr("تمام امکانات شخصی‌سازی، عملکرد High/Medium/Low و هوش مصنوعی در بخش‌های مجزا برای دسترسی سریع‌تر دسته‌بندی شده‌اند.", "All customization, High/Medium/Low performance, bottom tabs and AI controls.")));
 
         items.add(UItem.asHeader(tr("منبع و کانال رسمی", "Official Source")));
         items.add(UItem.asButton(ID_CHANNEL, R.drawable.msg_channel, tr("کانال رسمی DoxelGram", "DoxelGram Channel"), "@" + DoxelConfig.CHANNEL_USERNAME));
@@ -232,6 +256,11 @@ public class DoxelSettingsActivity extends UniversalFragment {
     }
 
     private void fillGeneral(ArrayList<UItem> items) {
+        items.add(UItem.asHeader(tr("همگام‌سازی و لود کامل چت‌ها (Chat Sync)", "Chat Sync")));
+        items.add(UItem.asCheck(ID_LOAD_ALL_DIALOGS, tr("لود کامل تمام پیوی‌ها و چت‌ها (Load All PVs)", "Load all dialogs & private chats"))
+                .setChecked(DoxelConfig.loadAllDialogs));
+        items.add(UItem.asShadow(tr("بدون توقف روی ۱۰۰ یا ۴۰۰ چت اول، تمام پیوی‌ها و پیام‌های نخوانده به‌صورت تدریجی از سرور لود می‌شوند.", "Progressively syncs all dialogs and unread private chats beyond the 400-chat cap.")));
+
         items.add(UItem.asHeader(tr("اعلان‌ها (Notifications)", "Notifications")));
         items.add(UItem.asCheck(ID_SILENCE_NON_CONTACTS, tr("بی‌صدا کردن غیرمخاطبین (Silence non-contacts)", "Silence non-contacts"))
                 .setChecked(DoxelConfig.silenceNonContacts));
@@ -250,7 +279,9 @@ public class DoxelSettingsActivity extends UniversalFragment {
                 .setChecked(DoxelConfig.archiveStories));
         items.add(UItem.asShadow(tr("با مخفی کردن استوری‌ها، ردیف استوری از لیست چت‌ها و پروفایل‌ها حذف می‌شود.", "Stories will disappear from your chats list and profiles.")));
 
-        items.add(UItem.asHeader(tr("متفرقه و نمایش (Miscellaneous)", "Miscellaneous")));
+        items.add(UItem.asHeader(tr("عملکرد و نمایش (Performance & UI)", "Performance & UI")));
+        items.add(UItem.asButton(ID_PERF_CLASS, R.drawable.settings_power, tr("سطح عملکرد (Low / Average / High)", "Performance class"), SharedConfig.performanceClassName(SharedConfig.getDevicePerformanceClass())));
+        items.add(UItem.asButton(ID_POWER_BLUR, R.drawable.msg_theme, tr("تنظیمات Blur، شیشه‌ای و مصرف باتری", "Power Saving & Liquid Glass")));
         items.add(UItem.asCheck(ID_SYSTEM_EMOJI, tr("استفاده از ایموجی سیستم (System emoji)", "System emoji"))
                 .setChecked(SharedConfig.useSystemEmoji));
         items.add(UItem.asCheck(ID_SYSTEM_FONTS, tr("استفاده از فونت سیستم (System fonts)", "System fonts"))
@@ -268,7 +299,14 @@ public class DoxelSettingsActivity extends UniversalFragment {
     }
 
     private void fillAppearance(ArrayList<UItem> items) {
-        items.add(UItem.asHeader(tr("سربرگ و صفحه چت‌ها (Header)", "Header")));
+        if (getContext() != null) {
+            items.add(UItem.asCustom(createAppearancePreviewCard(getContext())));
+        }
+        items.add(UItem.asHeader(tr("برند، اسم و تایپ هدر (Name & Typography)", "Header Name & Style")));
+        items.add(UItem.asButton(ID_CUSTOM_HEADER_TITLE, tr("اسم هدر صفحه چت‌ها", "Header custom name"),
+                TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? "Doxel" : DoxelConfig.customHeaderTitle));
+        items.add(UItem.asButton(ID_HEADER_TITLE_STYLE, tr("استایل و فونت اسم هدر", "Header typography style"),
+                DoxelConfig.getHeaderTitleStyleLabel(isFa())));
         items.add(UItem.asCheck(ID_CENTER_TITLE, tr("وسط‌چین کردن عنوان هدر (Center title)", "Center title"))
                 .setChecked(DoxelConfig.centerTitle));
         items.add(UItem.asCheck(ID_HIDE_SEARCH_BAR, tr("مخفی کردن نوار جستجو در لیست چت‌ها", "Hide search bar in chats"))
@@ -277,21 +315,24 @@ public class DoxelSettingsActivity extends UniversalFragment {
                 .setChecked(DoxelConfig.snowflakes));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader(tr("ظاهر و استایل المان‌ها (Appearance)", "Appearance")));
+        items.add(UItem.asHeader(tr("ظاهر، شیشه و پرفورمنس (Visual & Glass)", "Appearance & Performance")));
+        items.add(UItem.asButton(ID_GLARE_EFFECTS, tr("جلوه شیشه‌ای / نور (Glare effects)", "Glare effects"), DoxelConfig.getGlareEffectsLabel(isFa())));
+        items.add(UItem.asButton(ID_PERF_CLASS, R.drawable.settings_power, tr("سطح پرفورمنس و گرافیک (High / Low)", "Performance tier"),
+                SharedConfig.performanceClassName(SharedConfig.getDevicePerformanceClass())));
+        items.add(UItem.asButton(ID_POWER_BLUR, tr("Blur، Liquid Glass و انیمیشن‌ها", "Blur, Liquid Glass & Animations")));
         items.add(UItem.asCheck(ID_ONEUI_SWITCH, tr("استایل سوییچ Samsung OneUI", "OneUI Switch Style"))
                 .setChecked(DoxelConfig.oneUiSwitch));
         items.add(UItem.asCheck(ID_DISABLE_DIVIDERS, tr("حذف خطوط جداکننده لیست‌ها (Disable dividers)", "Disable dividers"))
                 .setChecked(DoxelConfig.disableDividers));
         items.add(UItem.asCheck(ID_IOS_SECTIONS, tr("باکس‌های گرد سبک iOS (iOS-styled sections)", "iOS-styled sections"))
                 .setChecked(DoxelConfig.iosSections));
-        items.add(UItem.asButton(ID_GLARE_EFFECTS, tr("جلوه شیشه‌ای / نور (Glare effects)", "Glare effects"), DoxelConfig.getGlareEffectsLabel(isFa())));
-        items.add(UItem.asButton(ID_APP_ICON_LINK, R.drawable.msg_theme, tr("تغییر ظاهر و آیکون اپ", "App Theme & Icon")));
+        items.add(UItem.asButton(ID_APP_ICON_LINK, R.drawable.msg_theme, tr("تغییر تم و آیکون اپ", "App Theme & Icon")));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(tr("زیربخش‌های ظاهری (Miscellaneous)", "Miscellaneous")));
         items.add(UItem.asButton(ID_NAV_PROFILE, R.drawable.msg_addbot, tr("پروفایل (Profile)", "Profile"), tr("رنگ گیفت، آیدی/DC، شماره", "Gift tint, ID/DC, hidden phone")));
         items.add(UItem.asButton(ID_NAV_FOLDERS, R.drawable.msg_folders, tr("پوشه‌ها (Folders)", "Folders"), tr("نمایش در پایین، استایل، شمارنده", "Bottom position, style, counters")));
-        items.add(UItem.asButton(ID_NAV_BOTTOM_TABS, R.drawable.msg_folders_private, tr("تب‌های پایین (Bottom tabs organizer)", "Bottom tabs organizer"), tr("فعال/غیرفعال و عناوین تب‌ها", "Visibility and titles")));
+        items.add(UItem.asButton(ID_NAV_BOTTOM_TABS, R.drawable.msg_folders_private, tr("تب‌های پایین (Bottom tabs organizer)", "Bottom tabs organizer"), tr("جابجایی با کشیدن و فعال/غیرفعال", "Drag to reorder & toggles")));
         items.add(UItem.asShadow(null));
     }
 
@@ -321,26 +362,36 @@ public class DoxelSettingsActivity extends UniversalFragment {
     }
 
     private void fillBottomTabs(ArrayList<UItem> items) {
+        boolean newsAllowed = MessagesController.getInstance(currentAccount).newsFeedAllowed();
+        boolean callsShown = MessagesController.getInstance(currentAccount).callsTabShown();
+
         items.add(UItem.asHeader(tr("نوار تب‌های پایین صفحه (Tabs)", "Tabs")));
         items.add(UItem.asCheck(ID_SHOW_BOTTOM_TABS, tr("نمایش تب‌های پایین (Show tabs)", "Show tabs"))
                 .setChecked(DoxelConfig.showBottomTabs));
+        items.add(UItem.asShadow(tr("دابل‌تپ روی تب Chats پیام‌های ذخیره‌شده (Saved Messages) را باز می‌کند و دابل‌تپ روی Profile حساب کاربری را سوئیچ می‌کند.", "Double-tap Chats to open Saved Messages. Double-tap Profile (or Settings) to switch accounts.")));
+
+        items.add(UItem.asHeader(tr("چیدمان تعاملی (Appearance & Order)", "Interactive Organizer")));
+        if (getContext() != null) {
+            items.add(UItem.asCustom(createBottomTabsOrganizerPreview(getContext(), newsAllowed, callsShown)));
+        }
         items.add(UItem.asCheck(ID_SHOW_TABS_TITLES, tr("نمایش نام تب‌ها زیر آیکون (Show tabs titles)", "Show tabs titles"))
                 .setChecked(DoxelConfig.showBottomTabsTitles));
-        items.add(UItem.asShadow(tr("دابل‌تپ روی تب Chats پیام‌های ذخیره‌شده (Saved Messages) را باز می‌کند و دابل‌تپ روی Profile حساب کاربری را سوئیچ می‌کند.", "Double-tap Chats to open Saved Messages. Double-tap Profile (or Settings) to switch accounts.")));
+        items.add(UItem.asShadow(tr("برای فعال یا غیرفعال کردن روی آیکون تب ضربه بزنید؛ برای جابجا کردن جای تب، انگشت را روی آن نگه دارید و به چپ یا راست بکشید.", "Tap to enable/disable, hold and drag left/right to reorder.")));
 
         items.add(UItem.asHeader(tr("تب‌های قابل نمایش (Tab Visibility)", "Visible Tabs")));
         items.add(UItem.asCheck(ID_TAB_NEWS, tr("نمایش تب اخبار (News)", "Show News tab"))
-                .setChecked(DoxelConfig.tabShowNews));
+                .setChecked(DoxelConfig.isBottomTabEffectiveVisible("news", newsAllowed, callsShown)));
         items.add(UItem.asCheck(ID_TAB_CHATS, tr("نمایش تب چت‌ها (Chats)", "Show Chats tab"))
-                .setChecked(DoxelConfig.tabShowChats));
+                .setChecked(DoxelConfig.isBottomTabEffectiveVisible("chats", newsAllowed, callsShown)));
         items.add(UItem.asCheck(ID_TAB_CONTACTS, tr("نمایش تب مخاطبین (Contacts)", "Show Contacts tab"))
-                .setChecked(DoxelConfig.tabShowContacts));
+                .setChecked(DoxelConfig.isBottomTabEffectiveVisible("contacts", newsAllowed, callsShown)));
         items.add(UItem.asCheck(ID_TAB_SETTINGS, tr("نمایش تب تنظیمات (Settings)", "Show Settings tab"))
-                .setChecked(DoxelConfig.tabShowSettings));
+                .setChecked(DoxelConfig.isBottomTabEffectiveVisible("settings", newsAllowed, callsShown)));
         items.add(UItem.asCheck(ID_TAB_CALLS, tr("نمایش تب تماس‌ها (Calls)", "Show Calls tab"))
-                .setChecked(DoxelConfig.tabShowCalls));
+                .setChecked(DoxelConfig.isBottomTabEffectiveVisible("calls", newsAllowed, callsShown)));
         items.add(UItem.asCheck(ID_TAB_PROFILE, tr("نمایش تب پروفایل (Profile)", "Show Profile tab"))
-                .setChecked(DoxelConfig.tabShowProfile));
+                .setChecked(DoxelConfig.isBottomTabEffectiveVisible("profile", newsAllowed, callsShown)));
+        items.add(UItem.asButton(ID_BOTTOM_TABS_RESET, R.drawable.msg_reset, tr("بازنشانی ترتیب پیش‌فرض تب‌ها", "Reset default tab order")));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader(tr("عملکرد جستجو (Actions)", "Actions")));
@@ -468,6 +519,12 @@ public class DoxelSettingsActivity extends UniversalFragment {
                 return;
 
             // General
+            case ID_LOAD_ALL_DIALOGS:
+                DoxelConfig.setBoolean("loadAllDialogs", !DoxelConfig.loadAllDialogs);
+                if (DoxelConfig.loadAllDialogs) {
+                    BulletinFactory.of(this).createSimpleBulletin(R.raw.done, tr("در بازگشت به چت‌ها، تمام پیوی‌ها به‌صورت خودکار لود می‌شوند.", "All private chats will sync progressively.")).show();
+                }
+                break;
             case ID_SILENCE_NON_CONTACTS:
                 DoxelConfig.setBoolean("silenceNonContacts", !DoxelConfig.silenceNonContacts);
                 break;
@@ -515,6 +572,24 @@ public class DoxelSettingsActivity extends UniversalFragment {
                 break;
 
             // Appearance
+            case ID_CUSTOM_HEADER_TITLE:
+                showTextConfigDialog(
+                        tr("اسم هدر صفحه چت‌ها", "Header custom name"),
+                        DoxelConfig.customHeaderTitle,
+                        "Doxel",
+                        val -> DoxelConfig.setString("customHeaderTitle", TextUtils.isEmpty(val) ? "Doxel" : val),
+                        true
+                );
+                return;
+            case ID_HEADER_TITLE_STYLE:
+                showIntChoiceDialog(tr("استایل و فونت اسم هدر", "Header typography style"), new String[]{
+                        tr("بولد مدرن (Doxel Bold)", "Doxel Bold"),
+                        tr("رنگی مدرن (Accent Bold)", "Accent Bold"),
+                        tr("تایپ فنی (Monospace)", "Monospace"),
+                        tr("کلاسیک (Serif)", "Classic Serif"),
+                        tr("لوگوی تلگرام (Logo)", "Telegram Logo")
+                }, which -> DoxelConfig.setInt("headerTitleStyle", which));
+                return;
             case ID_CENTER_TITLE:
                 DoxelConfig.setBoolean("centerTitle", !DoxelConfig.centerTitle);
                 if (simpleActionBar != null) {
@@ -593,22 +668,33 @@ public class DoxelSettingsActivity extends UniversalFragment {
                 DoxelConfig.setBoolean("alwaysSearchInChats", !DoxelConfig.alwaysSearchInChats);
                 break;
             case ID_TAB_NEWS:
-                DoxelConfig.setBoolean("tabShowNews", !DoxelConfig.tabShowNews);
+                toggleBottomTab("news");
                 break;
             case ID_TAB_CHATS:
-                DoxelConfig.setBoolean("tabShowChats", !DoxelConfig.tabShowChats);
+                toggleBottomTab("chats");
                 break;
             case ID_TAB_CONTACTS:
-                DoxelConfig.setBoolean("tabShowContacts", !DoxelConfig.tabShowContacts);
+                toggleBottomTab("contacts");
                 break;
             case ID_TAB_SETTINGS:
-                DoxelConfig.setBoolean("tabShowSettings", !DoxelConfig.tabShowSettings);
+                toggleBottomTab("settings");
                 break;
             case ID_TAB_CALLS:
-                DoxelConfig.setBoolean("tabShowCalls", !DoxelConfig.tabShowCalls);
+                toggleBottomTab("calls");
                 break;
             case ID_TAB_PROFILE:
-                DoxelConfig.setBoolean("tabShowProfile", !DoxelConfig.tabShowProfile);
+                toggleBottomTab("profile");
+                break;
+            case ID_BOTTOM_TABS_RESET:
+                DoxelConfig.setString("bottomTabsOrder", DoxelConfig.DEFAULT_BOTTOM_TABS_ORDER);
+                DoxelConfig.setBoolean("bottomTabsCustomVisibility", false);
+                DoxelConfig.setBoolean("tabShowNews", true);
+                DoxelConfig.setBoolean("tabShowChats", true);
+                DoxelConfig.setBoolean("tabShowContacts", true);
+                DoxelConfig.setBoolean("tabShowSettings", true);
+                DoxelConfig.setBoolean("tabShowCalls", true);
+                DoxelConfig.setBoolean("tabShowProfile", true);
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.done, tr("ترتیب و نمایش تب‌ها به حالت پیش‌فرض برگشت.", "Bottom tabs reset to default.")).show();
                 break;
 
             // AI & Experimental
@@ -867,27 +953,406 @@ public class DoxelSettingsActivity extends UniversalFragment {
         showDialog(builder.create());
     }
 
+    private void toggleBottomTab(String key) {
+        boolean newsAllowed = MessagesController.getInstance(currentAccount).newsFeedAllowed();
+        boolean callsShown = MessagesController.getInstance(currentAccount).callsTabShown();
+        DoxelConfig.ensureCustomTabsVisibilityInitialized(newsAllowed, callsShown);
+        boolean next = !DoxelConfig.isBottomTabVisible(key);
+        if (!next && "chats".equals(key)) {
+            int visibleCount = 0;
+            for (String k : DoxelConfig.getBottomTabsOrderList()) {
+                if (DoxelConfig.isBottomTabVisible(k)) visibleCount++;
+            }
+            if (visibleCount <= 1) {
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, tr("حداقل یک تب باید فعال بماند.", "At least one tab must remain visible.")).show();
+                return;
+            }
+        }
+        DoxelConfig.setBottomTabVisible(key, next);
+    }
+
     private void showPerformanceClassDialog() {
         if (getParentActivity() == null) {
             return;
         }
         AlertDialog.Builder builder = new AlertDialog.Builder(getParentActivity(), getResourceProvider());
-        builder.setTitle(tr("کلاس عملکرد سخت‌افزار", "Force performance class"));
+        builder.setTitle(tr("سطح پرفورمنس و گرافیک", "Performance Class"));
         int currentClass = SharedConfig.getDevicePerformanceClass();
         int trueClass = SharedConfig.measureDevicePerformanceClass();
         builder.setItems(new CharSequence[]{
                 AndroidUtilities.replaceTags((currentClass == SharedConfig.PERFORMANCE_CLASS_HIGH ? "**HIGH**" : "HIGH") + (trueClass == SharedConfig.PERFORMANCE_CLASS_HIGH ? " (measured)" : "")),
                 AndroidUtilities.replaceTags((currentClass == SharedConfig.PERFORMANCE_CLASS_AVERAGE ? "**AVERAGE**" : "AVERAGE") + (trueClass == SharedConfig.PERFORMANCE_CLASS_AVERAGE ? " (measured)" : "")),
-                AndroidUtilities.replaceTags((currentClass == SharedConfig.PERFORMANCE_CLASS_LOW ? "**LOW**" : "LOW") + (trueClass == SharedConfig.PERFORMANCE_CLASS_LOW ? " (measured)" : ""))
+                AndroidUtilities.replaceTags((currentClass == SharedConfig.PERFORMANCE_CLASS_LOW ? "**LOW**" : "LOW") + (trueClass == SharedConfig.PERFORMANCE_CLASS_LOW ? " (measured)" : "")),
+                tr("تنظیمات Power Saving / Liquid Glass", "Open Power Saving & Liquid Glass")
         }, (dialog, which) -> {
+            if (which == 3) {
+                presentFragment(new LiteModeSettingsActivity());
+                return;
+            }
             int newClass = 2 - which;
             SharedConfig.overrideDevicePerformanceClass(newClass);
+            int preset = newClass == SharedConfig.PERFORMANCE_CLASS_HIGH ? LiteMode.PRESET_HIGH
+                    : (newClass == SharedConfig.PERFORMANCE_CLASS_AVERAGE ? LiteMode.PRESET_MEDIUM : LiteMode.PRESET_LOW);
+            MessagesController.getGlobalMainSettings().edit().putInt("lite_mode6", preset).apply();
+            LiteMode.loadPreference();
             if (listView != null && listView.adapter != null) {
                 listView.adapter.update(true);
             }
+            BulletinFactory.of(this).createSimpleBulletin(R.raw.done, tr("پرفورمنس روی " + SharedConfig.performanceClassName(newClass) + " تنظیم شد", "Performance set to " + SharedConfig.performanceClassName(newClass))).show();
         });
         builder.setNegativeButton(LocaleController.getString(R.string.Cancel), null);
         showDialog(builder.create());
+    }
+
+    private View createDoxelHeroBanner(Context context) {
+        FrameLayout wrapper = new FrameLayout(context);
+        wrapper.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(10), AndroidUtilities.dp(16), AndroidUtilities.dp(4));
+
+        int accent = Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider());
+        int surface = Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider());
+        int textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
+        int textSecondary = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, getResourceProvider());
+
+        LinearLayout card = new LinearLayout(context);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(14), AndroidUtilities.dp(16), AndroidUtilities.dp(14));
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{
+                        ColorUtils.blendARGB(surface, accent, 0.18f),
+                        ColorUtils.blendARGB(surface, accent, 0.06f)
+                }
+        );
+        bg.setCornerRadius(AndroidUtilities.dp(18));
+        bg.setStroke(AndroidUtilities.dp(1), ColorUtils.setAlphaComponent(accent, 90));
+        card.setBackground(bg);
+
+        LinearLayout topRow = new LinearLayout(context);
+        topRow.setOrientation(LinearLayout.HORIZONTAL);
+        topRow.setGravity(Gravity.CENTER_VERTICAL);
+
+        TextView titleTv = new TextView(context);
+        titleTv.setText("DoxelGram");
+        titleTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 19);
+        titleTv.setTypeface(AndroidUtilities.bold());
+        titleTv.setTextColor(textPrimary);
+        topRow.addView(titleTv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+        TextView perfBadge = new TextView(context);
+        perfBadge.setText(SharedConfig.performanceClassName(SharedConfig.getDevicePerformanceClass()));
+        perfBadge.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        perfBadge.setTypeface(AndroidUtilities.bold());
+        perfBadge.setTextColor(accent);
+        perfBadge.setPadding(AndroidUtilities.dp(10), AndroidUtilities.dp(4), AndroidUtilities.dp(10), AndroidUtilities.dp(4));
+        GradientDrawable badgeBg = new GradientDrawable();
+        badgeBg.setColor(ColorUtils.setAlphaComponent(accent, 32));
+        badgeBg.setCornerRadius(AndroidUtilities.dp(12));
+        badgeBg.setStroke(AndroidUtilities.dp(1), ColorUtils.setAlphaComponent(accent, 90));
+        perfBadge.setBackground(badgeBg);
+        perfBadge.setOnClickListener(v -> showPerformanceClassDialog());
+        topRow.addView(perfBadge, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        card.addView(topRow, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        TextView subTv = new TextView(context);
+        subTv.setText(String.format(Locale.US, "%s • %d/%d %s • %s",
+                TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? "Doxel" : DoxelConfig.customHeaderTitle,
+                UserConfig.getActivatedAccountsCount(),
+                UserConfig.MAX_ACCOUNT_COUNT,
+                tr("حساب", "Accounts"),
+                DoxelConfig.geminiModelName));
+        subTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13);
+        subTv.setTextColor(textSecondary);
+        subTv.setPadding(0, AndroidUtilities.dp(6), 0, 0);
+        card.addView(subTv, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        wrapper.addView(card, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        return wrapper;
+    }
+
+    private View createAppearancePreviewCard(Context context) {
+        FrameLayout wrapper = new FrameLayout(context);
+        wrapper.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(8), AndroidUtilities.dp(16), AndroidUtilities.dp(8));
+
+        int accent = Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider());
+        int surface = Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider());
+        int textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
+        int textSecondary = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, getResourceProvider());
+
+        LinearLayout container = new LinearLayout(context);
+        container.setOrientation(LinearLayout.VERTICAL);
+        container.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(12), AndroidUtilities.dp(14), AndroidUtilities.dp(12));
+        GradientDrawable containerBg = new GradientDrawable();
+        containerBg.setColor(ColorUtils.blendARGB(surface, accent, 0.08f));
+        containerBg.setCornerRadius(AndroidUtilities.dp(18));
+        if (DoxelConfig.glareEffects != 2) {
+            int strokeAlpha = DoxelConfig.glareEffects == 1 ? 45 : 95;
+            containerBg.setStroke(AndroidUtilities.dp(1), ColorUtils.setAlphaComponent(0xFFFFFFFF, strokeAlpha));
+        }
+        container.setBackground(containerBg);
+
+        // Header bar preview pill
+        LinearLayout headerPill = new LinearLayout(context);
+        headerPill.setOrientation(LinearLayout.HORIZONTAL);
+        headerPill.setGravity(Gravity.CENTER_VERTICAL);
+        headerPill.setPadding(AndroidUtilities.dp(14), AndroidUtilities.dp(9), AndroidUtilities.dp(14), AndroidUtilities.dp(9));
+        GradientDrawable pillBg = new GradientDrawable();
+        pillBg.setColor(ColorUtils.setAlphaComponent(surface, 220));
+        pillBg.setCornerRadius(AndroidUtilities.dp(22));
+        if (DoxelConfig.glareEffects != 2) {
+            pillBg.setStroke(AndroidUtilities.dp(1), ColorUtils.setAlphaComponent(accent, DoxelConfig.glareEffects == 1 ? 50 : 110));
+        }
+        headerPill.setBackground(pillBg);
+
+        TextView previewTitle = new TextView(context);
+        String hdrName = DoxelConfig.headerTitleStyle == 4
+                ? "Telegram"
+                : (TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? "Doxel" : DoxelConfig.customHeaderTitle);
+        previewTitle.setText(hdrName + (DoxelConfig.snowflakes ? " ❄" : ""));
+        previewTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
+        previewTitle.setTextColor(DoxelConfig.headerTitleStyle == 1 ? accent : textPrimary);
+        if (DoxelConfig.headerTitleStyle == 2) {
+            previewTitle.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.BOLD));
+        } else if (DoxelConfig.headerTitleStyle == 3) {
+            previewTitle.setTypeface(Typeface.create(Typeface.SERIF, Typeface.BOLD));
+        } else {
+            previewTitle.setTypeface(AndroidUtilities.bold());
+        }
+        previewTitle.setGravity(DoxelConfig.centerTitle ? Gravity.CENTER : Gravity.START);
+        headerPill.addView(previewTitle, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+        TextView styleChip = new TextView(context);
+        styleChip.setText(DoxelConfig.getGlareEffectsLabel(isFa()));
+        styleChip.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 11);
+        styleChip.setTextColor(textSecondary);
+        headerPill.addView(styleChip, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        container.addView(headerPill, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+
+        // Sample message input pill
+        LinearLayout inputPill = new LinearLayout(context);
+        inputPill.setOrientation(LinearLayout.HORIZONTAL);
+        inputPill.setGravity(Gravity.CENTER_VERTICAL);
+        inputPill.setPadding(AndroidUtilities.dp(12), AndroidUtilities.dp(8), AndroidUtilities.dp(12), AndroidUtilities.dp(8));
+        GradientDrawable inputBg = new GradientDrawable();
+        inputBg.setColor(ColorUtils.setAlphaComponent(surface, 200));
+        inputBg.setCornerRadius(AndroidUtilities.dp(Math.max(8, SharedConfig.bubbleRadius)));
+        if (DoxelConfig.glareEffects != 2) {
+            inputBg.setStroke(AndroidUtilities.dp(1), ColorUtils.setAlphaComponent(0xFFFFFFFF, DoxelConfig.glareEffects == 1 ? 35 : 75));
+        }
+        inputPill.setBackground(inputBg);
+
+        ImageView attachIcon = new ImageView(context);
+        attachIcon.setImageResource(R.drawable.msg_input_attach2);
+        attachIcon.setColorFilter(textSecondary);
+        inputPill.addView(attachIcon, LayoutHelper.createLinear(20, 20, Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
+
+        TextView hintTv = new TextView(context);
+        hintTv.setText(TextUtils.isEmpty(DoxelConfig.customInputHint) ? LocaleController.getString(R.string.Message) : DoxelConfig.customInputHint);
+        hintTv.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 14);
+        hintTv.setTextColor(textSecondary);
+        inputPill.addView(hintTv, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+
+        ImageView micIcon = new ImageView(context);
+        micIcon.setImageResource(R.drawable.msg_voicechat);
+        micIcon.setColorFilter(accent);
+        inputPill.addView(micIcon, LayoutHelper.createLinear(20, 20, Gravity.CENTER_VERTICAL, 8, 0, 0, 0));
+
+        LinearLayout.LayoutParams inputLp = LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT);
+        inputLp.topMargin = AndroidUtilities.dp(8);
+        container.addView(inputPill, inputLp);
+
+        wrapper.addView(container, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        return wrapper;
+    }
+
+    private View createBottomTabsOrganizerPreview(Context context, boolean newsAllowed, boolean callsShown) {
+        FrameLayout wrapper = new FrameLayout(context);
+        wrapper.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(10), AndroidUtilities.dp(16), AndroidUtilities.dp(6));
+
+        int accent = Theme.getColor(Theme.key_featuredStickers_addButton, getResourceProvider());
+        int surface = Theme.getColor(Theme.key_windowBackgroundWhite, getResourceProvider());
+        int textPrimary = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, getResourceProvider());
+        int textSecondary = Theme.getColor(Theme.key_windowBackgroundWhiteGrayText, getResourceProvider());
+
+        LinearLayout bar = new LinearLayout(context);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6), AndroidUtilities.dp(6));
+        GradientDrawable barBg = new GradientDrawable();
+        barBg.setColor(ColorUtils.blendARGB(surface, accent, 0.08f));
+        barBg.setCornerRadius(AndroidUtilities.dp(28));
+        barBg.setStroke(AndroidUtilities.dp(1), ColorUtils.setAlphaComponent(accent, 70));
+        bar.setBackground(barBg);
+
+        final List<String> order = new ArrayList<>(DoxelConfig.getBottomTabsOrderList());
+        final Runnable[] renderBar = new Runnable[1];
+        final int[] draggingIdx = new int[]{-1};
+
+        renderBar[0] = () -> {
+            bar.removeAllViews();
+            for (int idx = 0; idx < order.size(); idx++) {
+                final int slotIndex = idx;
+                final String key = order.get(idx);
+                final boolean visible = DoxelConfig.isBottomTabEffectiveVisible(key, newsAllowed, callsShown);
+
+                LinearLayout itemView = new LinearLayout(context);
+                itemView.setOrientation(LinearLayout.VERTICAL);
+                itemView.setGravity(Gravity.CENTER);
+                itemView.setPadding(AndroidUtilities.dp(4), AndroidUtilities.dp(6), AndroidUtilities.dp(4), AndroidUtilities.dp(6));
+                if (visible) {
+                    GradientDrawable itemBg = new GradientDrawable();
+                    itemBg.setColor(ColorUtils.setAlphaComponent(accent, slotIndex == draggingIdx[0] ? 55 : 22));
+                    itemBg.setCornerRadius(AndroidUtilities.dp(18));
+                    itemView.setBackground(itemBg);
+                }
+                itemView.setAlpha(visible ? 1f : 0.35f);
+                if (slotIndex == draggingIdx[0]) {
+                    itemView.setScaleX(1.08f);
+                    itemView.setScaleY(1.08f);
+                }
+
+                ImageView iconView = new ImageView(context);
+                iconView.setImageResource(bottomTabIconRes(key));
+                iconView.setColorFilter(visible ? (slotIndex == draggingIdx[0] ? accent : textPrimary) : textSecondary);
+                itemView.addView(iconView, LayoutHelper.createLinear(22, 22));
+
+                if (DoxelConfig.showBottomTabsTitles) {
+                    TextView labelView = new TextView(context);
+                    labelView.setText(bottomTabShortLabel(key));
+                    labelView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 10);
+                    labelView.setSingleLine(true);
+                    labelView.setEllipsize(TextUtils.TruncateAt.END);
+                    labelView.setGravity(Gravity.CENTER);
+                    labelView.setTextColor(visible ? textPrimary : textSecondary);
+                    itemView.addView(labelView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
+                }
+
+                bar.addView(itemView, LayoutHelper.createLinear(0, LayoutHelper.WRAP_CONTENT, 1f));
+            }
+
+            ImageView searchBadge = new ImageView(context);
+            searchBadge.setImageResource(R.drawable.msg_search);
+            searchBadge.setColorFilter(textPrimary);
+            searchBadge.setPadding(AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8), AndroidUtilities.dp(8));
+            GradientDrawable searchBg = new GradientDrawable();
+            searchBg.setColor(ColorUtils.setAlphaComponent(surface, 190));
+            searchBg.setShape(GradientDrawable.OVAL);
+            searchBadge.setBackground(searchBg);
+            bar.addView(searchBadge, LayoutHelper.createLinear(36, 36, Gravity.CENTER_VERTICAL, 4, 0, 2, 0));
+        };
+
+        bar.setOnTouchListener(new View.OnTouchListener() {
+            private float downX;
+            private float downY;
+            private int downIdx = -1;
+            private boolean dragActive;
+            private Runnable longPressTask;
+
+            private int findTabSlotAt(float x) {
+                for (int i = 0; i < order.size() && i < bar.getChildCount(); i++) {
+                    View child = bar.getChildAt(i);
+                    if (x >= child.getLeft() && x <= child.getRight()) {
+                        return i;
+                    }
+                }
+                if (order.isEmpty() || bar.getChildCount() < order.size()) {
+                    return -1;
+                }
+                if (x < bar.getChildAt(0).getLeft()) return 0;
+                View lastTab = bar.getChildAt(order.size() - 1);
+                if (x > lastTab.getRight() && x <= lastTab.getRight() + AndroidUtilities.dp(12)) {
+                    return order.size() - 1;
+                }
+                return -1;
+            }
+
+            @Override
+            public boolean onTouch(View v, MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downX = event.getX();
+                        downY = event.getY();
+                        downIdx = findTabSlotAt(downX);
+                        dragActive = false;
+                        if (downIdx >= 0) {
+                            longPressTask = () -> {
+                                dragActive = true;
+                                draggingIdx[0] = downIdx;
+                                if (bar.getParent() != null) {
+                                    bar.getParent().requestDisallowInterceptTouchEvent(true);
+                                }
+                                bar.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                                renderBar[0].run();
+                            };
+                            bar.postDelayed(longPressTask, 240);
+                            return true;
+                        }
+                        return false;
+                    case MotionEvent.ACTION_MOVE:
+                        if (dragActive && draggingIdx[0] >= 0) {
+                            int targetIdx = findTabSlotAt(event.getX());
+                            if (targetIdx >= 0 && targetIdx != draggingIdx[0]) {
+                                int cur = draggingIdx[0];
+                                String moved = order.remove(cur);
+                                order.add(targetIdx, moved);
+                                draggingIdx[0] = targetIdx;
+                                DoxelConfig.setBottomTabsOrderList(order);
+                                bar.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP);
+                                renderBar[0].run();
+                            }
+                            return true;
+                        } else if ((Math.abs(event.getX() - downX) > AndroidUtilities.dp(12) || Math.abs(event.getY() - downY) > AndroidUtilities.dp(12)) && longPressTask != null) {
+                            bar.removeCallbacks(longPressTask);
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                    case MotionEvent.ACTION_CANCEL:
+                        if (longPressTask != null) {
+                            bar.removeCallbacks(longPressTask);
+                        }
+                        if (dragActive) {
+                            dragActive = false;
+                            draggingIdx[0] = -1;
+                            if (bar.getParent() != null) {
+                                bar.getParent().requestDisallowInterceptTouchEvent(false);
+                            }
+                            DoxelConfig.setBottomTabsOrderList(order);
+                            renderBar[0].run();
+                        } else if (event.getActionMasked() == MotionEvent.ACTION_UP && downIdx >= 0 && downIdx < order.size()
+                                && Math.abs(event.getX() - downX) <= AndroidUtilities.dp(12)
+                                && Math.abs(event.getY() - downY) <= AndroidUtilities.dp(12)) {
+                            toggleBottomTab(order.get(downIdx));
+                            renderBar[0].run();
+                            if (listView != null && listView.adapter != null) {
+                                listView.adapter.update(true);
+                            }
+                        }
+                        return true;
+                }
+                return false;
+            }
+        });
+
+        renderBar[0].run();
+        wrapper.addView(bar, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT));
+        return wrapper;
+    }
+
+    private static int bottomTabIconRes(String key) {
+        if ("news".equals(key)) return R.drawable.msg_channel;
+        if ("chats".equals(key)) return R.drawable.msg_discussion;
+        if ("contacts".equals(key)) return R.drawable.msg_contacts;
+        if ("settings".equals(key)) return R.drawable.msg_settings;
+        if ("calls".equals(key)) return R.drawable.msg_calls;
+        return R.drawable.msg_addbot;
+    }
+
+    private static String bottomTabShortLabel(String key) {
+        if ("news".equals(key)) return "News";
+        if ("chats".equals(key)) return "Chats";
+        if ("contacts".equals(key)) return "Contacts";
+        if ("settings".equals(key)) return "Settings";
+        if ("calls".equals(key)) return "Calls";
+        return "Profile";
     }
 
     private void showCustomInputHintDialog() {

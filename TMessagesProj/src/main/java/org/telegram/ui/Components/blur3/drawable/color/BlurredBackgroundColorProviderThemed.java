@@ -3,6 +3,7 @@ package org.telegram.ui.Components.blur3.drawable.color;
 import androidx.core.graphics.ColorUtils;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DoxelConfig;
 import android.graphics.Color;
 
 import org.telegram.messenger.LiteMode;
@@ -126,15 +127,15 @@ public class BlurredBackgroundColorProviderThemed implements BlurredBackgroundCo
     @Override
     public int getStrokeColorTop() {
         checkThemeGeneration();
-        if (hasCompactOutline()) return 0;
-        return strokeColorTop;
+        if (hasCompactOutline() || DoxelConfig.glareEffects == 2) return 0;
+        return DoxelConfig.glareEffects == 1 ? Theme.multAlpha(strokeColorTop, 0.45f) : strokeColorTop;
     }
 
     @Override
     public int getStrokeColorBottom() {
         checkThemeGeneration();
-        if (hasCompactOutline()) return 0;
-        return strokeColorBottom;
+        if (hasCompactOutline() || DoxelConfig.glareEffects == 2) return 0;
+        return DoxelConfig.glareEffects == 1 ? Theme.multAlpha(strokeColorBottom, 0.45f) : strokeColorBottom;
     }
 }
 

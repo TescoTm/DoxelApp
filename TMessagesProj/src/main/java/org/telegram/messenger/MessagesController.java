@@ -11329,7 +11329,8 @@ public class MessagesController extends BaseController implements NotificationCe
 
                 int totalDialogsLoadCount = getUserConfig().getTotalDialogsCount(0);
                 long[] dialogsLoadOffset = getUserConfig().getDialogLoadOffsets(0);
-                if (totalDialogsLoadCount < 400 && dialogsLoadOffset[UserConfig.i_dialogsLoadOffsetId] != -1 && dialogsLoadOffset[UserConfig.i_dialogsLoadOffsetId] != Integer.MAX_VALUE) {
+                int maxAutoDialogs = DoxelConfig.loadAllDialogs ? 15000 : 400;
+                if (totalDialogsLoadCount < maxAutoDialogs && dialogsLoadOffset[UserConfig.i_dialogsLoadOffsetId] != -1 && dialogsLoadOffset[UserConfig.i_dialogsLoadOffsetId] != Integer.MAX_VALUE) {
                     loadDialogs(0, 0, 100, false);
                 }
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
@@ -11694,8 +11695,8 @@ public class MessagesController extends BaseController implements NotificationCe
                                 break;
                             }
                         }
-                    } else if (lastMessage.peer_id.chat_id != 0) {
-                        dialogsLoadOffsetChatId = lastMessage.peer_id.chat_id;
+                    } else if (offsetMessage.peer_id.chat_id != 0) {
+                        dialogsLoadOffsetChatId = offsetMessage.peer_id.chat_id;
                         dialogsLoadOffsetChannelId = 0;
                         dialogsLoadOffsetUserId = 0;
                         for (int a = 0; a < dialogsRes.chats.size(); a++) {
@@ -11705,8 +11706,8 @@ public class MessagesController extends BaseController implements NotificationCe
                                 break;
                             }
                         }
-                    } else if (lastMessage.peer_id.user_id != 0) {
-                        dialogsLoadOffsetUserId = lastMessage.peer_id.user_id;
+                    } else if (offsetMessage.peer_id.user_id != 0) {
+                        dialogsLoadOffsetUserId = offsetMessage.peer_id.user_id;
                         dialogsLoadOffsetChatId = 0;
                         dialogsLoadOffsetChannelId = 0;
                         for (int a = 0; a < dialogsRes.users.size(); a++) {
@@ -12021,9 +12022,13 @@ public class MessagesController extends BaseController implements NotificationCe
 
                 putAllNeededDraftDialogs();
 
+                final boolean isServerSlice = !fromCache && (dialogsRes instanceof TLGen_messages_Dialogs_dialogsSlice);
+                final boolean endedForSource = fromCache
+                        ? (dialogsRes.dialogs.size() == 0 || dialogsRes.dialogs.size() != count)
+                        : (dialogsRes.dialogs.isEmpty() || !isServerSlice);
                 if (loadType != DIALOGS_LOAD_TYPE_CHANNEL && loadType != DIALOGS_LOAD_TYPE_UNKNOWN && loadType != DIALOGS_LOAD_TYPE_FILTER_CACHE) {
                     if (!migrate) {
-                        dialogsEndReached.put(folderId, (dialogsRes.dialogs.size() == 0 || dialogsRes.dialogs.size() != count) && loadType == 0);
+                        dialogsEndReached.put(folderId, endedForSource && loadType == 0);
                         if (archivedDialogsCount > 0 && archivedDialogsCount < 20 && folderId == 0) {
                             dialogsEndReached.put(1, true);
                             long[] dialogsLoadOffsetArchived = getUserConfig().getDialogLoadOffsets(folderId);
@@ -12032,14 +12037,19 @@ public class MessagesController extends BaseController implements NotificationCe
                             }
                         }
                         if (!fromCache) {
-                            serverDialogsEndReached.put(folderId, (dialogsRes.dialogs.size() == 0 || dialogsRes.dialogs.size() != count) && loadType == 0);
+                            serverDialogsEndReached.put(folderId, endedForSource && loadType == 0);
                         }
                     }
                 }
                 int totalDialogsLoadCount = getUserConfig().getTotalDialogsCount(folderId);
                 long[] dialogsLoadOffset2 = getUserConfig().getDialogLoadOffsets(folderId);
-                if (!fromCache && !migrate && totalDialogsLoadCount < 400 && dialogsLoadOffset2[UserConfig.i_dialogsLoadOffsetId] != -1 && dialogsLoadOffset2[UserConfig.i_dialogsLoadOffsetId] != Integer.MAX_VALUE) {
-                    loadDialogs(folderId, 0, 100, false);
+                int maxAutoDialogs = DoxelConfig.loadAllDialogs ? 15000 : 400;
+                if (!fromCache && !migrate && !endedForSource && totalDialogsLoadCount < maxAutoDialogs && dialogsLoadOffset2[UserConfig.i_dialogsLoadOffsetId] != -1 && dialogsLoadOffset2[UserConfig.i_dialogsLoadOffsetId] != Integer.MAX_VALUE) {
+                    if (totalDialogsLoadCount < 400) {
+                        loadDialogs(folderId, 0, 100, false);
+                    } else {
+                        AndroidUtilities.runOnUIThread(() -> loadDialogs(folderId, 0, 100, false), 150);
+                    }
                 }
                 getNotificationCenter().postNotificationName(NotificationCenter.dialogsNeedReload);
 
