@@ -3178,9 +3178,13 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             TLGen_CodeSettings settings = new TLGen_CodeSettings();
             settings.allow_flashcall = simcardAvailable && allowCall && allowCancelCall && allowReadCallLog;
             settings.allow_missed_call = simcardAvailable && allowCall;
-            settings.allow_app_hash = settings.allow_firebase = PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
-            if (forceDisableSafetyNet || TextUtils.isEmpty(BuildVars.SAFETYNET_KEY)) {
+            final boolean isOfficialTelegramPkg = ApplicationLoader.applicationContext != null
+                    && "org.telegram.messenger".equals(ApplicationLoader.applicationContext.getPackageName());
+            settings.allow_app_hash = settings.allow_firebase = isOfficialTelegramPkg
+                    && PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
+            if (!isOfficialTelegramPkg || forceDisableSafetyNet || TextUtils.isEmpty(BuildVars.SAFETYNET_KEY)) {
                 settings.allow_firebase = false;
+                settings.allow_app_hash = false;
             }
 
             ArrayList<TLGen_auth_Authorization_authorization> loginTokens = AuthTokensHelper.getSavedLogInTokens();
@@ -3349,7 +3353,16 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
                         } else if (error.text.startsWith("SIM_") && showSimError(error.text, phone)) {
                             FileLog.d("sendCode refused by the SIM: " + error.text);
                         } else if (error.code != -1000) {
-                            AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);
+                            Dialog shown = AlertsCreator.processError(currentAccount, error, LoginActivity.this, req, phoneInputData.phoneNumber);
+                            if (shown == null) {
+                                String errMsg = error.text;
+                                if (errMsg.contains("SMS_CODE_CREATE_FAILED") || errMsg.contains("SEND_CODE_UNAVAILABLE") || errMsg.contains("PHONE_NUMBER_APP_SIGNUP_FORBIDDEN")) {
+                                    errMsg = "Telegram does not allow SMS login codes for third-party API builds on logged-out numbers (" + errMsg + "). Keep an official Telegram / Desktop session open for this number so Telegram delivers the code inside your Telegram app (777000).";
+                                } else if (errMsg.contains("RECAPTCHA")) {
+                                    errMsg = "Verification captcha failed on unofficial build (" + errMsg + "). Please try again or log in via an existing Telegram session.";
+                                }
+                                needShowAlert(getString(R.string.RestorePasswordNoEmailTitle), errMsg);
+                            }
                         }
                     }
                 }

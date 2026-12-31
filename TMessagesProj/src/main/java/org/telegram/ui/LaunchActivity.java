@@ -2998,7 +2998,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                 req.hash = phoneHash;
                                 req.settings = new TLGen_CodeSettings();
                                 req.settings.allow_flashcall = false;
-                                req.settings.allow_app_hash = req.settings.allow_firebase = PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
+                                final boolean isOfficialTelegramPkg = ApplicationLoader.applicationContext != null
+                                        && "org.telegram.messenger".equals(ApplicationLoader.applicationContext.getPackageName());
+                                req.settings.allow_app_hash = req.settings.allow_firebase = isOfficialTelegramPkg
+                                        && !TextUtils.isEmpty(BuildVars.SAFETYNET_KEY)
+                                        && PushListenerController.GooglePushListenerServiceProvider.INSTANCE.hasServices();
                                 SharedPreferences preferences = ApplicationLoader.applicationContext.getSharedPreferences("mainconfig", Activity.MODE_PRIVATE);
                                 if (req.settings.allow_app_hash) {
                                     preferences.edit().putString("sms_hash", BuildVars.getSmsHash()).apply();
