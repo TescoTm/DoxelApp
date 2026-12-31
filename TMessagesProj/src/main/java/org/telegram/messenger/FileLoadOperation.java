@@ -302,7 +302,19 @@ public class FileLoadOperation {
     }
 
     private void updateParams() {
-        if ((preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).config.getfileExperimentalParams.get()) && !forceSmallChunk) {
+        if (DoxelConfig.slowNetworkMode) {
+            downloadChunkSize = 1024 * 32;
+            downloadChunkSizeBig = 1024 * 64;
+            maxDownloadRequests = 2;
+            maxDownloadRequestsBig = 2;
+            return;
+        }
+        if (DoxelConfig.downloadSpeedBoost == 2 && !forceSmallChunk) {
+            downloadChunkSize = 1024 * 128;
+            downloadChunkSizeBig = 1024 * 512;
+            maxDownloadRequests = 12;
+            maxDownloadRequestsBig = 16;
+        } else if ((DoxelConfig.downloadSpeedBoost == 1 || preloadPrefixSize > 0 || MessagesController.getInstance(currentAccount).config.getfileExperimentalParams.get()) && !forceSmallChunk) {
             downloadChunkSizeBig = 1024 * 512;
             maxDownloadRequests = 8;
             maxDownloadRequestsBig = 8;

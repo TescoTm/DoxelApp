@@ -3809,11 +3809,14 @@ public class MessagesStorage extends BaseController {
                         continue;
                     }
                     flags = filter.flags;
+                    if (DoxelConfig.includeMutedInCounters) {
+                        flags &= ~MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_MUTED;
+                    }
                 } else {
                     filter = null;
                     flags = MessagesController.DIALOG_FILTER_FLAG_ALL_CHATS;
                     if (a == N) {
-                        if (!getNotificationsController().showBadgeMuted) {
+                        if (!DoxelConfig.includeMutedInCounters && !getNotificationsController().showBadgeMuted) {
                             flags |= MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_MUTED;
                         }
                         flags |= MessagesController.DIALOG_FILTER_FLAG_EXCLUDE_ARCHIVED;

@@ -61,6 +61,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DoxelConfig;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ChatObject;
 import org.telegram.messenger.ChatThemeController;
@@ -3378,7 +3379,7 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                             hasUnmutedCommunityDialogs = unreadCounts.hasUnmutedUnreadDialogs;
                         } else {
                             unreadCount = dialog.unread_count;
-                            mentionCount = dialog.unread_mentions_count;
+                            mentionCount = DoxelConfig.ignoreMentions ? 0 : dialog.unread_mentions_count;
                             reactionMentionCount = dialog.unread_reactions_count;
                             pollVotesMentionCount = dialog.unread_poll_votes_count;
                         }

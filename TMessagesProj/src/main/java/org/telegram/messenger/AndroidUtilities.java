@@ -2520,6 +2520,15 @@ public class AndroidUtilities {
     }
 
     public static Typeface getTypeface(String assetPath) {
+        if (DoxelConfig.systemFonts) {
+            boolean isBold = assetPath != null && (assetPath.contains("medium") || assetPath.contains("bold"));
+            boolean isItalic = assetPath != null && assetPath.contains("italic");
+            if (assetPath != null && assetPath.contains("mono")) {
+                return Typeface.create(Typeface.MONOSPACE, isBold ? Typeface.BOLD : Typeface.NORMAL);
+            }
+            int style = (isBold && isItalic) ? Typeface.BOLD_ITALIC : isBold ? Typeface.BOLD : isItalic ? Typeface.ITALIC : Typeface.NORMAL;
+            return Typeface.create(Typeface.DEFAULT, style);
+        }
         synchronized (typefaceCache) {
             if (!typefaceCache.containsKey(assetPath)) {
                 try {
@@ -3115,6 +3124,12 @@ public class AndroidUtilities {
     }
 
     public static boolean isTablet() {
+        if (DoxelConfig.tabletMode == 1) {
+            return true;
+        }
+        if (DoxelConfig.tabletMode == 2) {
+            return false;
+        }
         return isTabletInternal() && !SharedConfig.forceDisableTabletMode;
     }
 

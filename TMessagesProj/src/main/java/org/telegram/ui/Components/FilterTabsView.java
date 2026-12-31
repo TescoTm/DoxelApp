@@ -59,6 +59,7 @@ import androidx.recyclerview.widget.LinearSmoothScroller;
 import androidx.recyclerview.widget.RecyclerView;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DoxelConfig;
 import org.telegram.messenger.Emoji;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.MessageObject;
@@ -295,7 +296,8 @@ public class FilterTabsView extends FrameLayout {
 
         @Override
         protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            int w = currentTab.getWidth(false) + dp(TAB_PADDING_WIDTH) + additionalTabWidth;
+            int pad = DoxelConfig.folderTabStyle == 3 ? dp(14) : dp(TAB_PADDING_WIDTH);
+            int w = currentTab.getWidth(false) + pad + additionalTabWidth;
             setMeasuredDimension(w, MeasureSpec.getSize(heightMeasureSpec));
         }
 
@@ -406,6 +408,22 @@ public class FilterTabsView extends FrameLayout {
                 textOffsetX = (int) -textLayout.getLineLeft(0);
             }
 
+
+            if (DoxelConfig.folderTabStyle == 1 || DoxelConfig.folderAddStroke) {
+                rect.set(dp(3), dp(5), getMeasuredWidth() - dp(3), getMeasuredHeight() - dp(5));
+                if (DoxelConfig.folderTabStyle == 1) {
+                    counterPaint.setColor(ColorUtils.setAlphaComponent(textPaint.getColor(), currentTab.id == id1 ? 36 : 16));
+                    counterPaint.setStyle(Paint.Style.FILL);
+                    canvas.drawRoundRect(rect, dp(14), dp(14), counterPaint);
+                }
+                if (DoxelConfig.folderAddStroke) {
+                    counterPaint.setColor(ColorUtils.setAlphaComponent(textPaint.getColor(), currentTab.id == id1 ? 110 : 50));
+                    counterPaint.setStyle(Paint.Style.STROKE);
+                    counterPaint.setStrokeWidth(dp(1));
+                    canvas.drawRoundRect(rect, dp(14), dp(14), counterPaint);
+                    counterPaint.setStyle(Paint.Style.FILL);
+                }
+            }
 
             float titleOffsetX = 0;
             if (animateTextChange) {

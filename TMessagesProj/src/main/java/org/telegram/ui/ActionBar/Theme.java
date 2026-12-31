@@ -77,6 +77,7 @@ import androidx.core.math.MathUtils;
 import org.json.JSONArray;
 import org.json.JSONObject;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DoxelConfig;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.Bitmaps;
 import org.telegram.messenger.BuildVars;
@@ -7447,7 +7448,7 @@ public class Theme {
         if (dividerPaint == null) {
             return;
         }
-        dividerPaint.setColor(getColor(key_divider));
+        dividerPaint.setColor(DoxelConfig.disableDividers ? 0 : getColor(key_divider));
         linkSelectionPaint.setColor(getColor(key_windowBackgroundWhiteLinkSelection));
 
         for (int a = 0; a < avatarDrawables.length; a++) {

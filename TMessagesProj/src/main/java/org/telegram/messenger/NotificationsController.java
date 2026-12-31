@@ -1260,6 +1260,9 @@ public class NotificationsController extends BaseController implements Notificat
                     continue;
                 }
                 if (messageObject.messageOwner.mentioned) {
+                    if (DoxelConfig.ignoreMentions) {
+                        continue;
+                    }
                     if (!allowPinned && messageObject.messageOwner.action instanceof TLGen_MessageAction_messageActionPinMessage) {
                         if (BuildVars.LOGS_ENABLED) {
                             FileLog.d("skipped message because message is mention of pinned");
@@ -6313,6 +6316,9 @@ public class NotificationsController extends BaseController implements Notificat
             }
         } else {
             type = TYPE_PRIVATE;
+        }
+        if (DoxelConfig.silenceNonContacts && dialogId > 0 && !getAccountInstance().getContactsController().isContact(dialogId)) {
+            return false;
         }
         return isGlobalNotificationsEnabled(type);
     }

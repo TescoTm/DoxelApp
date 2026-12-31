@@ -29,36 +29,113 @@ import java.util.Locale;
 
 public class DoxelSettingsActivity extends UniversalFragment {
 
+    public static final int SECTION_HOME = 0;
+    public static final int SECTION_GENERAL = 1;
+    public static final int SECTION_APPEARANCE = 2;
+    public static final int SECTION_FOLDERS = 3;
+    public static final int SECTION_BOTTOM_TABS = 4;
+    public static final int SECTION_PROFILE = 5;
+    public static final int SECTION_CHATS = 6;
+    public static final int SECTION_AI_EXP = 7;
+
     private static final int ID_CHANNEL = 1;
-    private static final int ID_HIDE_PHONE = 2;
-    private static final int ID_SHOW_COUNTRY = 3;
-    private static final int ID_SHOW_ID_DC = 4;
-    private static final int ID_PERF_CLASS = 5;
-    private static final int ID_HEAP_INFO = 6;
-    private static final int ID_HEAP_CLEANUP = 7;
-    private static final int ID_LOW_MEM_WARNING = 8;
-    private static final int ID_POWER_BLUR = 9;
-    private static final int ID_MAX_VIDEO_QUALITY = 10;
-    private static final int ID_DISABLE_TAIL = 11;
-    private static final int ID_SHOW_SECONDS = 12;
-    private static final int ID_HIDE_KBD_SCROLL = 13;
-    private static final int ID_DISABLE_SWIPE_REPLY = 14;
-    private static final int ID_DISABLE_NEXT_CHANNEL = 15;
-    private static final int ID_CONFIRM_CALLS = 16;
-    private static final int ID_ROTATE_AVATAR_MUSIC = 17;
-    private static final int ID_CUSTOM_INPUT_HINT = 18;
-    private static final int ID_HIDE_SEND_AS = 19;
-    private static final int ID_BUBBLE_RADIUS = 20;
-    private static final int ID_PROFILE_FULL_COLOR = 21;
-    private static final int ID_ADD_ACCOUNT = 22;
-    private static final int ID_GEMINI_KEY = 23;
-    private static final int ID_GEMINI_MODEL = 24;
-    private static final int ID_GEMINI_FETCH_MODELS = 25;
-    private static final int ID_GEMINI_PROMPT = 26;
-    private static final int ID_GEMINI_TEMP = 27;
-    private static final int ID_AUDIO_SOURCE = 28;
-    private static final int ID_SUGGESTIONS_FIX = 29;
-    private static final int ID_REPLACE_PUNCT = 30;
+    private static final int ID_NAV_GENERAL = 2;
+    private static final int ID_NAV_APPEARANCE = 3;
+    private static final int ID_NAV_FOLDERS = 4;
+    private static final int ID_NAV_BOTTOM_TABS = 5;
+    private static final int ID_NAV_PROFILE = 6;
+    private static final int ID_NAV_CHATS = 7;
+    private static final int ID_NAV_AI_EXP = 8;
+
+    // Profile & Accounts
+    private static final int ID_PROFILE_FULL_COLOR = 20;
+    private static final int ID_HIDE_PHONE = 21;
+    private static final int ID_SHOW_COUNTRY = 22;
+    private static final int ID_SHOW_ID_DC = 23;
+    private static final int ID_ADD_ACCOUNT = 24;
+
+    // General
+    private static final int ID_SILENCE_NON_CONTACTS = 30;
+    private static final int ID_DEFAULT_NOTIF_ICON = 31;
+    private static final int ID_RESIDENT_NOTIF = 32;
+    private static final int ID_IGNORE_MENTIONS = 33;
+    private static final int ID_HIDE_STORIES = 34;
+    private static final int ID_ARCHIVE_STORIES = 35;
+    private static final int ID_SYSTEM_EMOJI = 36;
+    private static final int ID_SYSTEM_FONTS = 37;
+    private static final int ID_TABLET_MODE = 38;
+    private static final int ID_DOWNLOAD_BOOST = 39;
+    private static final int ID_UPLOAD_BOOST = 40;
+    private static final int ID_SLOW_NETWORK = 41;
+
+    // Appearance
+    private static final int ID_CENTER_TITLE = 50;
+    private static final int ID_HIDE_SEARCH_BAR = 51;
+    private static final int ID_SNOWFLAKES = 52;
+    private static final int ID_ONEUI_SWITCH = 53;
+    private static final int ID_DISABLE_DIVIDERS = 54;
+    private static final int ID_IOS_SECTIONS = 55;
+    private static final int ID_GLARE_EFFECTS = 56;
+    private static final int ID_APP_ICON_LINK = 57;
+
+    // Folders
+    private static final int ID_HIDE_ALL_CHATS = 60;
+    private static final int ID_HIDE_FOLDER_COUNTER = 61;
+    private static final int ID_INCLUDE_MUTED_COUNTERS = 62;
+    private static final int ID_FOLDER_TAB_STYLE = 63;
+    private static final int ID_FOLDER_ADD_STROKE = 64;
+    private static final int ID_FOLDER_NAME_TITLE = 65;
+    private static final int ID_FOLDERS_AT_BOTTOM = 66;
+    private static final int ID_CHAT_FOLDERS_SETUP = 67;
+
+    // Bottom tabs organizer
+    private static final int ID_SHOW_BOTTOM_TABS = 70;
+    private static final int ID_SHOW_TABS_TITLES = 71;
+    private static final int ID_ALWAYS_SEARCH_CHATS = 72;
+    private static final int ID_TAB_NEWS = 73;
+    private static final int ID_TAB_CHATS = 74;
+    private static final int ID_TAB_CONTACTS = 75;
+    private static final int ID_TAB_SETTINGS = 76;
+    private static final int ID_TAB_CALLS = 77;
+    private static final int ID_TAB_PROFILE = 78;
+
+    // Chats, Keyboard & Media
+    private static final int ID_AUDIO_SOURCE = 80;
+    private static final int ID_SUGGESTIONS_FIX = 81;
+    private static final int ID_REPLACE_PUNCT = 82;
+    private static final int ID_ROTATE_AVATAR_MUSIC = 83;
+    private static final int ID_CUSTOM_INPUT_HINT = 84;
+    private static final int ID_HIDE_SEND_AS = 85;
+    private static final int ID_BUBBLE_RADIUS = 86;
+    private static final int ID_MAX_VIDEO_QUALITY = 87;
+    private static final int ID_DISABLE_TAIL = 88;
+    private static final int ID_SHOW_SECONDS = 89;
+    private static final int ID_HIDE_KBD_SCROLL = 90;
+    private static final int ID_DISABLE_SWIPE_REPLY = 91;
+    private static final int ID_DISABLE_NEXT_CHANNEL = 92;
+    private static final int ID_CONFIRM_CALLS = 93;
+
+    // AI & Experimental
+    private static final int ID_GEMINI_KEY = 100;
+    private static final int ID_GEMINI_MODEL = 101;
+    private static final int ID_GEMINI_FETCH_MODELS = 102;
+    private static final int ID_GEMINI_PROMPT = 103;
+    private static final int ID_GEMINI_TEMP = 104;
+    private static final int ID_PERF_CLASS = 105;
+    private static final int ID_HEAP_INFO = 106;
+    private static final int ID_HEAP_CLEANUP = 107;
+    private static final int ID_LOW_MEM_WARNING = 108;
+    private static final int ID_POWER_BLUR = 109;
+
+    private final int section;
+
+    public DoxelSettingsActivity() {
+        this(SECTION_HOME);
+    }
+
+    public DoxelSettingsActivity(int section) {
+        this.section = section;
+    }
 
     private static boolean isFa() {
         return LocaleController.isRTL;
@@ -77,8 +154,10 @@ public class DoxelSettingsActivity extends UniversalFragment {
     public View createView(Context context) {
         setHasOwnBackground(true);
         fragmentView = super.createView(context);
-        listView.setSections();
-        listView.setSectionsDrawBackground(true);
+        if (DoxelConfig.iosSections) {
+            listView.setSections();
+            listView.setSectionsDrawBackground(true);
+        }
         return fragmentView;
     }
 
@@ -94,20 +173,183 @@ public class DoxelSettingsActivity extends UniversalFragment {
 
     @Override
     protected CharSequence getTitle() {
-        return tr("تنظیمات Doxel", "Doxel Settings");
+        switch (section) {
+            case SECTION_GENERAL: return tr("تنظیمات عمومی", "General");
+            case SECTION_APPEARANCE: return tr("ظاهر و رابط کاربری", "Appearance");
+            case SECTION_FOLDERS: return tr("پوشه‌ها و تب‌ها", "Folders");
+            case SECTION_BOTTOM_TABS: return tr("مدیریت تب‌های پایین", "Bottom tabs organizer");
+            case SECTION_PROFILE: return tr("پروفایل و حساب‌ها", "Profile & Accounts");
+            case SECTION_CHATS: return tr("چت‌ها، کیبورد و صدا", "Chats & Media");
+            case SECTION_AI_EXP: return tr("هوش مصنوعی و عملکرد", "AI & Experimental");
+            default: return tr("تنظیمات Doxel", "Doxel Settings");
+        }
     }
 
     @Override
     protected void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader(tr("منبع و کانال رسمی", "Official Source & Channel")));
-        items.add(UItem.asButton(
-                ID_CHANNEL,
-                R.drawable.msg_channel,
-                tr("کانال رسمی DoxelGram", "DoxelGram Channel"),
-                "@" + DoxelConfig.CHANNEL_USERNAME
-        ));
-        items.add(UItem.asShadow(tr("اخبار آپدیت‌ها و نسخه‌های رسمی Doxel", "Updates & releases on @" + DoxelConfig.CHANNEL_USERNAME)));
+        switch (section) {
+            case SECTION_GENERAL:
+                fillGeneral(items);
+                break;
+            case SECTION_APPEARANCE:
+                fillAppearance(items);
+                break;
+            case SECTION_FOLDERS:
+                fillFolders(items);
+                break;
+            case SECTION_BOTTOM_TABS:
+                fillBottomTabs(items);
+                break;
+            case SECTION_PROFILE:
+                fillProfile(items);
+                break;
+            case SECTION_CHATS:
+                fillChats(items);
+                break;
+            case SECTION_AI_EXP:
+                fillAiExperimental(items);
+                break;
+            default:
+                fillHome(items);
+                break;
+        }
+    }
 
+    private void fillHome(ArrayList<UItem> items) {
+        items.add(UItem.asHeader(tr("دسته‌بندی تنظیمات Doxel", "Doxel Customization")));
+        items.add(UItem.asButton(ID_NAV_GENERAL, R.drawable.msg_settings, tr("عمومی (General)", "General"), tr("اعلان، استوری، شبکه", "Notifications, Stories, Network")));
+        items.add(UItem.asButton(ID_NAV_APPEARANCE, R.drawable.msg_theme, tr("ظاهر و رابط کاربری (Appearance)", "Appearance"), tr("تم، برف، سوییچ OneUI", "Header, Switches, Sections")));
+        items.add(UItem.asButton(ID_NAV_FOLDERS, R.drawable.msg_folders, tr("پوشه‌ها (Folders)", "Folders"), tr("شمارنده، استایل، نمایش در پایین", "Position, Style, Counters")));
+        items.add(UItem.asButton(ID_NAV_BOTTOM_TABS, R.drawable.msg_folders_private, tr("تب‌های پایین (Bottom Tabs)", "Bottom tabs organizer"), tr("نمایش، عناوین و ترتیب تب‌ها", "Show, titles & per-tab toggles")));
+        items.add(UItem.asButton(ID_NAV_PROFILE, R.drawable.msg_addbot, tr("پروفایل و ۲۰ حساب کاربری", "Profile & 20 Accounts"), UserConfig.getActivatedAccountsCount() + " / " + UserConfig.MAX_ACCOUNT_COUNT));
+        items.add(UItem.asButton(ID_NAV_CHATS, R.drawable.msg_stories_archive, tr("چت‌ها، کیبورد و صدا", "Chats, Keyboard & Media")));
+        items.add(UItem.asButton(ID_NAV_AI_EXP, R.drawable.msg_bot, tr("هوش مصنوعی و عملکرد (AI & Experimental)", "AI & Experimental"), DoxelConfig.geminiModelName));
+        items.add(UItem.asShadow(tr("تمام امکانات شخصی‌سازی و هوش مصنوعی در بخش‌های مجزا برای دسترسی سریع‌تر دسته‌بندی شده‌اند.", "All customization, appearance, folders, bottom tabs and AI controls.")));
+
+        items.add(UItem.asHeader(tr("منبع و کانال رسمی", "Official Source")));
+        items.add(UItem.asButton(ID_CHANNEL, R.drawable.msg_channel, tr("کانال رسمی DoxelGram", "DoxelGram Channel"), "@" + DoxelConfig.CHANNEL_USERNAME));
+        items.add(UItem.asShadow("DoxelApp • @" + DoxelConfig.CHANNEL_USERNAME));
+    }
+
+    private void fillGeneral(ArrayList<UItem> items) {
+        items.add(UItem.asHeader(tr("اعلان‌ها (Notifications)", "Notifications")));
+        items.add(UItem.asCheck(ID_SILENCE_NON_CONTACTS, tr("بی‌صدا کردن غیرمخاطبین (Silence non-contacts)", "Silence non-contacts"))
+                .setChecked(DoxelConfig.silenceNonContacts));
+        items.add(UItem.asCheck(ID_DEFAULT_NOTIF_ICON, tr("آیکون اعلان پیش‌فرض تلگرام", "Default notification icon (Telegram)"))
+                .setChecked(DoxelConfig.defaultNotificationIcon));
+        items.add(UItem.asCheck(ID_RESIDENT_NOTIF, tr("نمایش اعلان دائمی (Keep-Alive Service)", "Show a resident notification"))
+                .setChecked(DoxelConfig.residentNotification));
+        items.add(UItem.asCheck(ID_IGNORE_MENTIONS, tr("نادیده گرفتن منشن‌ها (Ignore Mentions)", "Ignore Mentions"))
+                .setChecked(DoxelConfig.ignoreMentions));
+        items.add(UItem.asShadow(tr("هنگام فعال بودن Keep-Alive، سرویس اعلان برای اتصال پایدارتر در پس‌زمینه باز می‌ماند.", "Keep-Alive maintains a minimal foreground service notification for background reliability.")));
+
+        items.add(UItem.asHeader(tr("استوری‌ها (Stories)", "Stories")));
+        items.add(UItem.asCheck(ID_HIDE_STORIES, tr("مخفی کردن استوری‌ها (Hide Stories locally)", "Hide Stories (locally)"))
+                .setChecked(DoxelConfig.hideStories));
+        items.add(UItem.asCheck(ID_ARCHIVE_STORIES, tr("آرشیو خودکار استوری‌ها (Archive stories)", "Archive stories"))
+                .setChecked(DoxelConfig.archiveStories));
+        items.add(UItem.asShadow(tr("با مخفی کردن استوری‌ها، ردیف استوری از لیست چت‌ها و پروفایل‌ها حذف می‌شود.", "Stories will disappear from your chats list and profiles.")));
+
+        items.add(UItem.asHeader(tr("متفرقه و نمایش (Miscellaneous)", "Miscellaneous")));
+        items.add(UItem.asCheck(ID_SYSTEM_EMOJI, tr("استفاده از ایموجی سیستم (System emoji)", "System emoji"))
+                .setChecked(SharedConfig.useSystemEmoji));
+        items.add(UItem.asCheck(ID_SYSTEM_FONTS, tr("استفاده از فونت سیستم (System fonts)", "System fonts"))
+                .setChecked(DoxelConfig.systemFonts));
+        items.add(UItem.asButton(ID_TABLET_MODE, tr("حالت تبلت (Tablet mode)", "Tablet mode"), DoxelConfig.getTabletModeLabel(isFa())));
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(tr("شبکه و سرعت انتقال (Network)", "Network")));
+        items.add(UItem.asButton(ID_DOWNLOAD_BOOST, tr("افزایش سرعت دانلود (Download speed boost)", "Download speed boost"), DoxelConfig.getDownloadBoostLabel(isFa())));
+        items.add(UItem.asCheck(ID_UPLOAD_BOOST, tr("افزایش سرعت آپلود (Upload speed boost)", "Upload speed boost"))
+                .setChecked(DoxelConfig.uploadSpeedBoost));
+        items.add(UItem.asCheck(ID_SLOW_NETWORK, tr("حالت اینترنت ضعیف (Slow network mode)", "Slow network mode"))
+                .setChecked(DoxelConfig.slowNetworkMode));
+        items.add(UItem.asShadow(tr("افزایش درخواست‌های هم‌زمان دانلود/آپلود به سرورهای تلگرام.", "Tunes concurrent chunk count and request concurrency for file transfers.")));
+    }
+
+    private void fillAppearance(ArrayList<UItem> items) {
+        items.add(UItem.asHeader(tr("سربرگ و صفحه چت‌ها (Header)", "Header")));
+        items.add(UItem.asCheck(ID_CENTER_TITLE, tr("وسط‌چین کردن عنوان هدر (Center title)", "Center title"))
+                .setChecked(DoxelConfig.centerTitle));
+        items.add(UItem.asCheck(ID_HIDE_SEARCH_BAR, tr("مخفی کردن نوار جستجو در لیست چت‌ها", "Hide search bar in chats"))
+                .setChecked(DoxelConfig.hideSearchBarInChats));
+        items.add(UItem.asCheck(ID_SNOWFLAKES, tr("بارش برف در هدر و پس‌زمینه چت (Snowflakes)", "Snowflakes"))
+                .setChecked(DoxelConfig.snowflakes));
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(tr("ظاهر و استایل المان‌ها (Appearance)", "Appearance")));
+        items.add(UItem.asCheck(ID_ONEUI_SWITCH, tr("استایل سوییچ Samsung OneUI", "OneUI Switch Style"))
+                .setChecked(DoxelConfig.oneUiSwitch));
+        items.add(UItem.asCheck(ID_DISABLE_DIVIDERS, tr("حذف خطوط جداکننده لیست‌ها (Disable dividers)", "Disable dividers"))
+                .setChecked(DoxelConfig.disableDividers));
+        items.add(UItem.asCheck(ID_IOS_SECTIONS, tr("باکس‌های گرد سبک iOS (iOS-styled sections)", "iOS-styled sections"))
+                .setChecked(DoxelConfig.iosSections));
+        items.add(UItem.asButton(ID_GLARE_EFFECTS, tr("جلوه شیشه‌ای / نور (Glare effects)", "Glare effects"), DoxelConfig.getGlareEffectsLabel(isFa())));
+        items.add(UItem.asButton(ID_APP_ICON_LINK, R.drawable.msg_theme, tr("تغییر ظاهر و آیکون اپ", "App Theme & Icon")));
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(tr("زیربخش‌های ظاهری (Miscellaneous)", "Miscellaneous")));
+        items.add(UItem.asButton(ID_NAV_PROFILE, R.drawable.msg_addbot, tr("پروفایل (Profile)", "Profile"), tr("رنگ گیفت، آیدی/DC، شماره", "Gift tint, ID/DC, hidden phone")));
+        items.add(UItem.asButton(ID_NAV_FOLDERS, R.drawable.msg_folders, tr("پوشه‌ها (Folders)", "Folders"), tr("نمایش در پایین، استایل، شمارنده", "Bottom position, style, counters")));
+        items.add(UItem.asButton(ID_NAV_BOTTOM_TABS, R.drawable.msg_folders_private, tr("تب‌های پایین (Bottom tabs organizer)", "Bottom tabs organizer"), tr("فعال/غیرفعال و عناوین تب‌ها", "Visibility and titles")));
+        items.add(UItem.asShadow(null));
+    }
+
+    private void fillFolders(ArrayList<UItem> items) {
+        items.add(UItem.asHeader(tr("شخصی‌سازی تب پوشه‌ها", "Folder Tabs")));
+        items.add(UItem.asCheck(ID_HIDE_ALL_CHATS, tr("مخفی کردن تب «همه چت‌ها»", "Hide \"All chats\" tab"))
+                .setChecked(DoxelConfig.hideAllChatsTab));
+        items.add(UItem.asCheck(ID_HIDE_FOLDER_COUNTER, tr("مخفی کردن شمارنده پیام‌ها روی تب‌ها", "Hide counter in tabs"))
+                .setChecked(DoxelConfig.hideFolderCounter));
+        items.add(UItem.asCheck(ID_INCLUDE_MUTED_COUNTERS, tr("شمارش چت‌های بی‌صدا در شمارنده تب‌ها", "Include muted chats in counters"))
+                .setChecked(DoxelConfig.includeMutedInCounters));
+        items.add(UItem.asButton(ID_FOLDER_TAB_STYLE, tr("استایل تب پوشه‌ها (Tab style)", "Tab style"), DoxelConfig.getFolderTabStyleLabel(isFa())));
+        items.add(UItem.asCheck(ID_FOLDER_ADD_STROKE, tr("افزودن حاشیه دور تب‌ها (Add stroke)", "Add stroke"))
+                .setChecked(DoxelConfig.folderAddStroke));
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(tr("موقعیت و عنوان (Layout)", "Layout")));
+        items.add(UItem.asCheck(ID_FOLDER_NAME_TITLE, tr("نمایش نام پوشه به جای عنوان Doxel", "Folder name instead of \"Doxel\""))
+                .setChecked(DoxelConfig.folderNameAsTitle));
+        items.add(UItem.asCheck(ID_FOLDERS_AT_BOTTOM, tr("نمایش پوشه‌ها در پایین صفحه", "Show folders at the bottom"))
+                .setChecked(DoxelConfig.showFoldersAtBottom));
+        items.add(UItem.asShadow(tr("این قابلیت بدون محدودیت یا قفل نسخه PRO برای تمام کاربران باز است.", "Unlocked for everyone without PRO restrictions.")));
+
+        items.add(UItem.asHeader(tr("مدیریت تلگرام", "Telegram")));
+        items.add(UItem.asButton(ID_CHAT_FOLDERS_SETUP, R.drawable.msg_folders, tr("مدیریت پوشه‌های چت (Chat Folders)", "Chat Folders"), tr("مرتب‌سازی چت‌ها در پوشه‌ها", "Sort chats into folders")));
+        items.add(UItem.asShadow(null));
+    }
+
+    private void fillBottomTabs(ArrayList<UItem> items) {
+        items.add(UItem.asHeader(tr("نوار تب‌های پایین صفحه (Tabs)", "Tabs")));
+        items.add(UItem.asCheck(ID_SHOW_BOTTOM_TABS, tr("نمایش تب‌های پایین (Show tabs)", "Show tabs"))
+                .setChecked(DoxelConfig.showBottomTabs));
+        items.add(UItem.asCheck(ID_SHOW_TABS_TITLES, tr("نمایش نام تب‌ها زیر آیکون (Show tabs titles)", "Show tabs titles"))
+                .setChecked(DoxelConfig.showBottomTabsTitles));
+        items.add(UItem.asShadow(tr("دابل‌تپ روی تب Chats پیام‌های ذخیره‌شده (Saved Messages) را باز می‌کند و دابل‌تپ روی Profile حساب کاربری را سوئیچ می‌کند.", "Double-tap Chats to open Saved Messages. Double-tap Profile (or Settings) to switch accounts.")));
+
+        items.add(UItem.asHeader(tr("تب‌های قابل نمایش (Tab Visibility)", "Visible Tabs")));
+        items.add(UItem.asCheck(ID_TAB_NEWS, tr("نمایش تب اخبار (News)", "Show News tab"))
+                .setChecked(DoxelConfig.tabShowNews));
+        items.add(UItem.asCheck(ID_TAB_CHATS, tr("نمایش تب چت‌ها (Chats)", "Show Chats tab"))
+                .setChecked(DoxelConfig.tabShowChats));
+        items.add(UItem.asCheck(ID_TAB_CONTACTS, tr("نمایش تب مخاطبین (Contacts)", "Show Contacts tab"))
+                .setChecked(DoxelConfig.tabShowContacts));
+        items.add(UItem.asCheck(ID_TAB_SETTINGS, tr("نمایش تب تنظیمات (Settings)", "Show Settings tab"))
+                .setChecked(DoxelConfig.tabShowSettings));
+        items.add(UItem.asCheck(ID_TAB_CALLS, tr("نمایش تب تماس‌ها (Calls)", "Show Calls tab"))
+                .setChecked(DoxelConfig.tabShowCalls));
+        items.add(UItem.asCheck(ID_TAB_PROFILE, tr("نمایش تب پروفایل (Profile)", "Show Profile tab"))
+                .setChecked(DoxelConfig.tabShowProfile));
+        items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(tr("عملکرد جستجو (Actions)", "Actions")));
+        items.add(UItem.asCheck(ID_ALWAYS_SEARCH_CHATS, tr("جستجو همیشه در چت‌ها باز شود", "Always search in chats"))
+                .setChecked(DoxelConfig.alwaysSearchInChats));
+        items.add(UItem.asShadow(null));
+    }
+
+    private void fillProfile(ArrayList<UItem> items) {
         items.add(UItem.asHeader(tr("پروفایل، تم گیفت و حساب‌ها", "Profile, Gift Theme & Accounts")));
         items.add(UItem.asCheck(ID_PROFILE_FULL_COLOR, tr("تم کامل پروفایل با رنگ/گیفت کاربر", "Full-screen profile tint by user color/gift"))
                 .setChecked(DoxelConfig.profileFullColor));
@@ -120,88 +362,26 @@ public class DoxelSettingsActivity extends UniversalFragment {
         items.add(UItem.asButton(
                 ID_ADD_ACCOUNT,
                 R.drawable.msg_addbot,
-                tr("افزودن حساب کاربری", "Add Account"),
+                tr("افزودن حساب کاربری (Add Account)", "Add Account"),
                 UserConfig.getActivatedAccountsCount() + " / " + UserConfig.MAX_ACCOUNT_COUNT
         ));
-        items.add(UItem.asShadow(tr("تا ۲۰ حساب کاربری فعال‌سازی و مدیریت می‌شوند. کل صفحه پروفایل کاربران با رنگ گیفت/پروفایلشان ست می‌شود.", "Up to 20 accounts supported. Profiles adopt each user's gift/profile theme.")));
+        items.add(UItem.asShadow(tr("تا ۲۰ حساب کاربری پشتیبانی می‌شوند و صفحه پروفایل کل رنگ تم/گیفت کاربر را می‌گیرد.", "Up to 20 accounts supported. Profiles adopt each user's gift/profile theme.")));
+    }
 
-        items.add(UItem.asHeader(tr("هوش مصنوعی و مدل‌ها (Gemini AI)", "AI & Models (Gemini AI)")));
-        items.add(UItem.asButton(
-                ID_GEMINI_KEY,
-                tr("کلید API جمینی", "Gemini API Key"),
-                TextUtils.isEmpty(DoxelConfig.geminiApiKey) ? tr("تنظیم نشده", "Not set") : "••••••••" + DoxelConfig.geminiApiKey.substring(Math.max(0, DoxelConfig.geminiApiKey.length() - 4))
-        ));
-        items.add(UItem.asButton(
-                ID_GEMINI_MODEL,
-                tr("مدل فعال هوش مصنوعی", "Active AI Model"),
-                DoxelConfig.geminiModelName
-        ));
-        items.add(UItem.asButton(
-                ID_GEMINI_FETCH_MODELS,
-                R.drawable.msg_bot,
-                tr("دریافت لیست مدل‌های زنده از API", "Fetch live Gemini models")
-        ));
-        items.add(UItem.asButton(
-                ID_GEMINI_PROMPT,
-                tr("دستور سیستم (System Prompt)", "System Prompt"),
-                TextUtils.isEmpty(DoxelConfig.geminiSystemPrompt) ? tr("پیش‌فرض", "Default") : DoxelConfig.geminiSystemPrompt
-        ));
-        items.add(UItem.asButton(
-                ID_GEMINI_TEMP,
-                tr("دمای خلاقیت مدل (Temperature)", "Model Temperature"),
-                String.format(Locale.US, "%.1f", DoxelConfig.geminiTemperature / 10f)
-        ));
-        items.add(UItem.asShadow(tr("با تنظیم کلید API، گزینه‌های «پرسش از جمینی» و «خلاصه‌سازی با جمینی» در منوی پیام‌های چت فعال می‌شوند.", "When API key is set, Ask Gemini and Summarize options appear in message menus.")));
-
-        items.add(UItem.asHeader(tr("عملکرد، حافظه و آزمایشی (Experimental)", "Performance, Memory & Experimental")));
-        items.add(UItem.asButton(
-                ID_PERF_CLASS,
-                tr("کلاس عملکرد سخت‌افزار", "Force performance class"),
-                SharedConfig.performanceClassName(SharedConfig.getDevicePerformanceClass())
-        ));
-        items.add(UItem.asButton(
-                ID_HEAP_INFO,
-                tr("مصرف حافظه رم (Heap Info)", "Heap info"),
-                DoxelConfig.getHeapSummary()
-        ));
-        items.add(UItem.asButton(
-                ID_HEAP_CLEANUP,
-                R.drawable.msg_clear,
-                tr("پاکسازی فوری حافظه (Cleanup heap)", "Cleanup heap")
-        ));
-        items.add(UItem.asCheck(ID_LOW_MEM_WARNING, tr("بهینه‌سازی هشدار کمبود رم", "Low Memory Warning"))
-                .setChecked(DoxelConfig.lowMemoryWarning));
-        items.add(UItem.asButton(
-                ID_POWER_BLUR,
-                R.drawable.settings_power,
-                tr("تنظیمات Blur، Liquid Glass و انیمیشن‌ها", "Blur, Liquid Glass & Animations")
-        ));
-        items.add(UItem.asShadow(null));
-
+    private void fillChats(ArrayList<UItem> items) {
         items.add(UItem.asHeader(tr("شخصی‌سازی چت، کیبورد و صدا", "Chats, Keyboard & Media")));
-        items.add(UItem.asButton(
-                ID_AUDIO_SOURCE,
-                tr("منبع صدای میکروفون (Audio Source)", "Microphone Audio Source"),
-                DoxelConfig.getAudioSourceLabel()
-        ));
+        items.add(UItem.asButton(ID_AUDIO_SOURCE, tr("منبع صدای میکروفون (Audio Source)", "Microphone Audio Source"), DoxelConfig.getAudioSourceLabel()));
         items.add(UItem.asCheck(ID_SUGGESTIONS_FIX, tr("تثبیت پیشنهادات کیبورد (EditTextSuggestionsFix)", "EditTextSuggestionsFix"))
                 .setChecked(DoxelConfig.editTextSuggestionsFix));
         items.add(UItem.asCheck(ID_REPLACE_PUNCT, tr("تبدیل خودکار -- به خط تیره (Replace punctuation)", "Replace punctuation marks (-- -> —)"))
                 .setChecked(DoxelConfig.replacePunctuationMarks));
         items.add(UItem.asCheck(ID_ROTATE_AVATAR_MUSIC, tr("حرکت آواتار کانال هنگام پخش آهنگ", "Animate avatar when music plays"))
                 .setChecked(DoxelConfig.rotateAvatarOnMusic));
-        items.add(UItem.asButton(
-                ID_CUSTOM_INPUT_HINT,
-                tr("متن کادر تایپ پیام", "Message input placeholder"),
-                TextUtils.isEmpty(DoxelConfig.customInputHint) ? tr("پیش‌فرض", "Default") : DoxelConfig.customInputHint
-        ));
+        items.add(UItem.asButton(ID_CUSTOM_INPUT_HINT, tr("متن کادر تایپ پیام", "Message input placeholder"),
+                TextUtils.isEmpty(DoxelConfig.customInputHint) ? tr("پیش‌فرض", "Default") : DoxelConfig.customInputHint));
         items.add(UItem.asCheck(ID_HIDE_SEND_AS, tr("مخفی کردن دکمه ارسال با نام کانال", "Hide Send-as-Channel button"))
                 .setChecked(DoxelConfig.hideSendAsChannel));
-        items.add(UItem.asButton(
-                ID_BUBBLE_RADIUS,
-                tr("گردی گوشه حباب پیام‌ها", "Message bubble radius"),
-                SharedConfig.bubbleRadius + "dp"
-        ));
+        items.add(UItem.asButton(ID_BUBBLE_RADIUS, tr("گردی گوشه حباب پیام‌ها", "Message bubble radius"), SharedConfig.bubbleRadius + "dp"));
         items.add(UItem.asCheck(ID_MAX_VIDEO_QUALITY, tr("ارسال ویدیوها با حداکثر کیفیت", "Send videos at max quality"))
                 .setChecked(DoxelConfig.sendMaxVideoQuality));
         items.add(UItem.asCheck(ID_DISABLE_TAIL, tr("حذف دنباله حباب پیام‌ها", "Disable message bubble tail"))
@@ -216,7 +396,30 @@ public class DoxelSettingsActivity extends UniversalFragment {
                 .setChecked(DoxelConfig.disableNextChannel));
         items.add(UItem.asCheck(ID_CONFIRM_CALLS, tr("تایید قبل از برقراری تماس", "Confirm calls"))
                 .setChecked(DoxelConfig.confirmCalls));
-        items.add(UItem.asShadow("DoxelApp • @" + DoxelConfig.CHANNEL_USERNAME));
+        items.add(UItem.asShadow(null));
+    }
+
+    private void fillAiExperimental(ArrayList<UItem> items) {
+        items.add(UItem.asHeader(tr("هوش مصنوعی و مدل‌ها (Gemini AI)", "AI & Models (Gemini AI)")));
+        items.add(UItem.asButton(ID_GEMINI_KEY, tr("کلید API جمینی", "Gemini API Key"),
+                TextUtils.isEmpty(DoxelConfig.geminiApiKey) ? tr("تنظیم نشده", "Not set") : "••••••••" + DoxelConfig.geminiApiKey.substring(Math.max(0, DoxelConfig.geminiApiKey.length() - 4))));
+        items.add(UItem.asButton(ID_GEMINI_MODEL, tr("مدل فعال هوش مصنوعی", "Active AI Model"), DoxelConfig.geminiModelName));
+        items.add(UItem.asButton(ID_GEMINI_FETCH_MODELS, R.drawable.msg_bot, tr("دریافت لیست مدل‌های زنده از API", "Fetch live Gemini models")));
+        items.add(UItem.asButton(ID_GEMINI_PROMPT, tr("دستور سیستم (System Prompt)", "System Prompt"),
+                TextUtils.isEmpty(DoxelConfig.geminiSystemPrompt) ? tr("پیش‌فرض", "Default") : DoxelConfig.geminiSystemPrompt));
+        items.add(UItem.asButton(ID_GEMINI_TEMP, tr("دمای خلاقیت مدل (Temperature)", "Model Temperature"),
+                String.format(Locale.US, "%.1f", DoxelConfig.geminiTemperature / 10f)));
+        items.add(UItem.asShadow(tr("با تنظیم کلید API، گزینه‌های «پرسش از جمینی» و «خلاصه‌سازی با جمینی» در منوی پیام‌های چت فعال می‌شوند.", "When API key is set, Ask Gemini and Summarize options appear in message menus.")));
+
+        items.add(UItem.asHeader(tr("عملکرد، حافظه و آزمایشی (Experimental)", "Performance, Memory & Experimental")));
+        items.add(UItem.asButton(ID_PERF_CLASS, tr("کلاس عملکرد سخت‌افزار", "Force performance class"),
+                SharedConfig.performanceClassName(SharedConfig.getDevicePerformanceClass())));
+        items.add(UItem.asButton(ID_HEAP_INFO, tr("مصرف حافظه رم (Heap Info)", "Heap info"), DoxelConfig.getHeapSummary()));
+        items.add(UItem.asButton(ID_HEAP_CLEANUP, R.drawable.msg_clear, tr("پاکسازی فوری حافظه (Cleanup heap)", "Cleanup heap")));
+        items.add(UItem.asCheck(ID_LOW_MEM_WARNING, tr("بهینه‌سازی هشدار کمبود رم", "Low Memory Warning"))
+                .setChecked(DoxelConfig.lowMemoryWarning));
+        items.add(UItem.asButton(ID_POWER_BLUR, R.drawable.settings_power, tr("تنظیمات Blur، Liquid Glass و انیمیشن‌ها", "Blur, Liquid Glass & Animations")));
+        items.add(UItem.asShadow(null));
     }
 
     @Override
@@ -225,6 +428,29 @@ public class DoxelSettingsActivity extends UniversalFragment {
             case ID_CHANNEL:
                 Browser.openUrl(getContext(), DoxelConfig.CHANNEL_URL);
                 return;
+            case ID_NAV_GENERAL:
+                presentFragment(new DoxelSettingsActivity(SECTION_GENERAL));
+                return;
+            case ID_NAV_APPEARANCE:
+                presentFragment(new DoxelSettingsActivity(SECTION_APPEARANCE));
+                return;
+            case ID_NAV_FOLDERS:
+                presentFragment(new DoxelSettingsActivity(SECTION_FOLDERS));
+                return;
+            case ID_NAV_BOTTOM_TABS:
+                presentFragment(new DoxelSettingsActivity(SECTION_BOTTOM_TABS));
+                return;
+            case ID_NAV_PROFILE:
+                presentFragment(new DoxelSettingsActivity(SECTION_PROFILE));
+                return;
+            case ID_NAV_CHATS:
+                presentFragment(new DoxelSettingsActivity(SECTION_CHATS));
+                return;
+            case ID_NAV_AI_EXP:
+                presentFragment(new DoxelSettingsActivity(SECTION_AI_EXP));
+                return;
+
+            // Profile
             case ID_PROFILE_FULL_COLOR:
                 DoxelConfig.setBoolean("profileFullColor", !DoxelConfig.profileFullColor);
                 break;
@@ -240,6 +466,152 @@ public class DoxelSettingsActivity extends UniversalFragment {
             case ID_ADD_ACCOUNT:
                 openAddAccount();
                 return;
+
+            // General
+            case ID_SILENCE_NON_CONTACTS:
+                DoxelConfig.setBoolean("silenceNonContacts", !DoxelConfig.silenceNonContacts);
+                break;
+            case ID_DEFAULT_NOTIF_ICON:
+                DoxelConfig.setBoolean("defaultNotificationIcon", !DoxelConfig.defaultNotificationIcon);
+                break;
+            case ID_RESIDENT_NOTIF:
+                DoxelConfig.setBoolean("residentNotification", !DoxelConfig.residentNotification);
+                break;
+            case ID_IGNORE_MENTIONS:
+                DoxelConfig.setBoolean("ignoreMentions", !DoxelConfig.ignoreMentions);
+                break;
+            case ID_HIDE_STORIES:
+                DoxelConfig.setBoolean("hideStories", !DoxelConfig.hideStories);
+                break;
+            case ID_ARCHIVE_STORIES:
+                DoxelConfig.setBoolean("archiveStories", !DoxelConfig.archiveStories);
+                break;
+            case ID_SYSTEM_EMOJI:
+                SharedConfig.toggleUseSystemEmoji();
+                break;
+            case ID_SYSTEM_FONTS:
+                DoxelConfig.setBoolean("systemFonts", !DoxelConfig.systemFonts);
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, tr("برای اعمال کامل فونت، برنامه را یک بار ببندید و باز کنید.", "Restart app to apply font across all screens.")).show();
+                break;
+            case ID_TABLET_MODE:
+                showIntChoiceDialog(tr("حالت تبلت (Tablet mode)", "Tablet mode"), new String[]{
+                        tr("خودکار (Auto)", "Auto"),
+                        tr("همیشه فعال (On)", "On"),
+                        tr("غیرفعال (Off)", "Off")
+                }, which -> DoxelConfig.setInt("tabletMode", which));
+                return;
+            case ID_DOWNLOAD_BOOST:
+                showIntChoiceDialog(tr("افزایش سرعت دانلود", "Download speed boost"), new String[]{
+                        tr("خاموش (Off)", "Off"),
+                        tr("سریع (Normal)", "Fast"),
+                        tr("حداکثری (Extreme)", "Extreme")
+                }, which -> DoxelConfig.setInt("downloadSpeedBoost", which));
+                return;
+            case ID_UPLOAD_BOOST:
+                DoxelConfig.setBoolean("uploadSpeedBoost", !DoxelConfig.uploadSpeedBoost);
+                break;
+            case ID_SLOW_NETWORK:
+                DoxelConfig.setBoolean("slowNetworkMode", !DoxelConfig.slowNetworkMode);
+                break;
+
+            // Appearance
+            case ID_CENTER_TITLE:
+                DoxelConfig.setBoolean("centerTitle", !DoxelConfig.centerTitle);
+                if (simpleActionBar != null) {
+                    simpleActionBar.requestLayout();
+                }
+                break;
+            case ID_HIDE_SEARCH_BAR:
+                DoxelConfig.setBoolean("hideSearchBarInChats", !DoxelConfig.hideSearchBarInChats);
+                break;
+            case ID_SNOWFLAKES:
+                DoxelConfig.setBoolean("snowflakes", !DoxelConfig.snowflakes);
+                if (simpleActionBar != null) simpleActionBar.invalidate();
+                if (contentView != null) contentView.invalidate();
+                break;
+            case ID_ONEUI_SWITCH:
+                DoxelConfig.setBoolean("oneUiSwitch", !DoxelConfig.oneUiSwitch);
+                break;
+            case ID_DISABLE_DIVIDERS:
+                DoxelConfig.setBoolean("disableDividers", !DoxelConfig.disableDividers);
+                Theme.applyCommonTheme();
+                break;
+            case ID_IOS_SECTIONS:
+                DoxelConfig.setBoolean("iosSections", !DoxelConfig.iosSections);
+                BulletinFactory.of(this).createSimpleBulletin(R.raw.info, tr("در باز کردن مجدد صفحه اعمال می‌شود.", "Applies on reopen.")).show();
+                break;
+            case ID_GLARE_EFFECTS:
+                showIntChoiceDialog(tr("جلوه شیشه‌ای (Glare effects)", "Glare effects"), new String[]{
+                        tr("پیش‌فرض (Default)", "Default"),
+                        tr("ملایم (Subtle)", "Subtle"),
+                        tr("خاموش (Disabled)", "Disabled")
+                }, which -> DoxelConfig.setInt("glareEffects", which));
+                return;
+            case ID_APP_ICON_LINK:
+                presentFragment(new ThemeActivity(ThemeActivity.THEME_TYPE_BASIC));
+                return;
+
+            // Folders
+            case ID_HIDE_ALL_CHATS:
+                DoxelConfig.setBoolean("hideAllChatsTab", !DoxelConfig.hideAllChatsTab);
+                break;
+            case ID_HIDE_FOLDER_COUNTER:
+                DoxelConfig.setBoolean("hideFolderCounter", !DoxelConfig.hideFolderCounter);
+                break;
+            case ID_INCLUDE_MUTED_COUNTERS:
+                DoxelConfig.setBoolean("includeMutedInCounters", !DoxelConfig.includeMutedInCounters);
+                break;
+            case ID_FOLDER_TAB_STYLE:
+                showIntChoiceDialog(tr("استایل تب پوشه‌ها", "Folder Tab Style"), new String[]{
+                        tr("پیش‌فرض (Default)", "Default"),
+                        tr("کپسولی (Rounded Pill)", "Rounded Pill"),
+                        tr("ساده (Minimal)", "Minimal"),
+                        tr("فشرده (Compact)", "Compact")
+                }, which -> DoxelConfig.setInt("folderTabStyle", which));
+                return;
+            case ID_FOLDER_ADD_STROKE:
+                DoxelConfig.setBoolean("folderAddStroke", !DoxelConfig.folderAddStroke);
+                break;
+            case ID_FOLDER_NAME_TITLE:
+                DoxelConfig.setBoolean("folderNameAsTitle", !DoxelConfig.folderNameAsTitle);
+                break;
+            case ID_FOLDERS_AT_BOTTOM:
+                DoxelConfig.setBoolean("showFoldersAtBottom", !DoxelConfig.showFoldersAtBottom);
+                break;
+            case ID_CHAT_FOLDERS_SETUP:
+                presentFragment(new FiltersSetupActivity());
+                return;
+
+            // Bottom Tabs
+            case ID_SHOW_BOTTOM_TABS:
+                DoxelConfig.setBoolean("showBottomTabs", !DoxelConfig.showBottomTabs);
+                break;
+            case ID_SHOW_TABS_TITLES:
+                DoxelConfig.setBoolean("showBottomTabsTitles", !DoxelConfig.showBottomTabsTitles);
+                break;
+            case ID_ALWAYS_SEARCH_CHATS:
+                DoxelConfig.setBoolean("alwaysSearchInChats", !DoxelConfig.alwaysSearchInChats);
+                break;
+            case ID_TAB_NEWS:
+                DoxelConfig.setBoolean("tabShowNews", !DoxelConfig.tabShowNews);
+                break;
+            case ID_TAB_CHATS:
+                DoxelConfig.setBoolean("tabShowChats", !DoxelConfig.tabShowChats);
+                break;
+            case ID_TAB_CONTACTS:
+                DoxelConfig.setBoolean("tabShowContacts", !DoxelConfig.tabShowContacts);
+                break;
+            case ID_TAB_SETTINGS:
+                DoxelConfig.setBoolean("tabShowSettings", !DoxelConfig.tabShowSettings);
+                break;
+            case ID_TAB_CALLS:
+                DoxelConfig.setBoolean("tabShowCalls", !DoxelConfig.tabShowCalls);
+                break;
+            case ID_TAB_PROFILE:
+                DoxelConfig.setBoolean("tabShowProfile", !DoxelConfig.tabShowProfile);
+                break;
+
+            // AI & Experimental
             case ID_GEMINI_KEY:
                 showTextConfigDialog(tr("کلید API جمینی", "Gemini API Key"), DoxelConfig.geminiApiKey, "AIza...", val -> DoxelConfig.setString("geminiApiKey", val), true);
                 return;
@@ -272,6 +644,8 @@ public class DoxelSettingsActivity extends UniversalFragment {
             case ID_POWER_BLUR:
                 presentFragment(new LiteModeSettingsActivity());
                 return;
+
+            // Chats
             case ID_AUDIO_SOURCE:
                 showAudioSourceDialog();
                 return;
@@ -325,6 +699,24 @@ public class DoxelSettingsActivity extends UniversalFragment {
     @Override
     protected boolean onLongClick(UItem item, View view, int position, float x, float y) {
         return false;
+    }
+
+    private interface IntConsumer {
+        void accept(int value);
+    }
+
+    private void showIntChoiceDialog(String title, String[] labels, IntConsumer onSelect) {
+        if (getParentActivity() == null) return;
+        new AlertDialog.Builder(getParentActivity(), getResourceProvider())
+                .setTitle(title)
+                .setItems(labels, (d, which) -> {
+                    onSelect.accept(which);
+                    if (listView != null && listView.adapter != null) {
+                        listView.adapter.update(true);
+                    }
+                })
+                .setNegativeButton(LocaleController.getString(R.string.Cancel), null)
+                .show();
     }
 
     private void openAddAccount() {

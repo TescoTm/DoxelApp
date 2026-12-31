@@ -17,6 +17,7 @@ import org.telegram.SQLite.SQLiteDatabase;
 import org.telegram.SQLite.SQLitePreparedStatement;
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DoxelConfig;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BuildVars;
 import org.telegram.messenger.ChatObject;
@@ -249,7 +250,7 @@ public class StoriesController {
     }
 
     public boolean hasStories(long dialogId) {
-        if (dialogId == 0) {
+        if (DoxelConfig.hideStories || dialogId == 0) {
             return false;
         }
         if (hasUploadingStories(dialogId)) {
@@ -282,6 +283,9 @@ public class StoriesController {
     }
 
     public boolean hasStories() {
+        if (DoxelConfig.hideStories) {
+            return false;
+        }
         return (dialogListStories != null && dialogListStories.size() > 0) || hasSelfStories();
     }
 

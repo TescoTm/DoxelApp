@@ -39,6 +39,7 @@ import androidx.core.math.MathUtils;
 import androidx.core.view.WindowInsetsCompat;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DoxelConfig;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.BuildConfig;
@@ -333,6 +334,16 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         checkUnreadCount(true);
         checkOptionalTabs();
         checkReplacedFragments(false);
+        checkUi_optionalTabsVisible(false);
+        if (tabs != null) {
+            for (GlassTabView tab : tabs) {
+                if (tab != null) {
+                    tab.updateTitleVisibility();
+                }
+            }
+        }
+        checkUi_tabsPosition();
+        checkUi_fadeView();
 
         showAccountChangeHint();
     }
@@ -396,23 +407,42 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         for (final int index : TABS_ORDER) {
             final GlassTabView view = tabs[index];
 
-            tabs[index].setOnClickListener(v -> {
-                if (viewPager.isManualScrolling() || viewPager.isTouch()) {
-                    return;
-                }
+            tabs[index].setOnClickListener(new View.OnClickListener() {
+                private long lastTapTime;
 
-                final int position = indexToPosition(index); // News moves Chats: the position is the one now
-
-                if (viewPager.getCurrentPosition() == position) {
-                    final BaseFragment fragment = getCurrentVisibleFragment();
-                    if (fragment instanceof MainTabsActivity.TabFragmentDelegate) {
-                        ((MainTabsActivity.TabFragmentDelegate) fragment).onParentScrollToTop();
+                @Override
+                public void onClick(View v) {
+                    if (viewPager.isManualScrolling() || viewPager.isTouch()) {
+                        return;
                     }
-                    return;
-                }
 
-                selectTab(position, true);
-                viewPager.scrollToPosition(position);
+                    long now = System.currentTimeMillis();
+                    boolean isDoubleTap = (now - lastTapTime) < 320;
+                    lastTapTime = now;
+
+                    if (isDoubleTap) {
+                        if (index == INDEX_CHATS) {
+                            presentFragment(ChatActivity.of(getUserConfig().getClientUserId()));
+                            return;
+                        } else if (index == INDEX_PROFILE || (index == INDEX_SETTINGS && !DoxelConfig.tabShowProfile)) {
+                            openAccountSelector(v);
+                            return;
+                        }
+                    }
+
+                    final int position = indexToPosition(index); // News moves Chats: the position is the one now
+
+                    if (viewPager.getCurrentPosition() == position) {
+                        final BaseFragment fragment = getCurrentVisibleFragment();
+                        if (fragment instanceof MainTabsActivity.TabFragmentDelegate) {
+                            ((MainTabsActivity.TabFragmentDelegate) fragment).onParentScrollToTop();
+                        }
+                        return;
+                    }
+
+                    selectTab(position, true);
+                    viewPager.scrollToPosition(position);
+                }
             });
 
             tabsView.addView(tabs[index]);
@@ -1171,10 +1201,12 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
 
     private void checkUi_optionalTabsVisible(boolean animated) {
         if (tabsView != null) {
-            tabsView.setViewVisible(tabs[INDEX_NEWS], newsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_CONTACTS], !newsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callsTabShown, animated);
-            tabsView.setViewVisible(tabs[INDEX_CALLS], callsTabShown, animated);
+            tabsView.setViewVisible(tabs[INDEX_NEWS], newsTabShown && DoxelConfig.tabShowNews, animated);
+            tabsView.setViewVisible(tabs[INDEX_CHATS], DoxelConfig.tabShowChats, animated);
+            tabsView.setViewVisible(tabs[INDEX_CONTACTS], !newsTabShown && DoxelConfig.tabShowContacts, animated);
+            tabsView.setViewVisible(tabs[INDEX_SETTINGS], !callsTabShown && DoxelConfig.tabShowSettings, animated);
+            tabsView.setViewVisible(tabs[INDEX_CALLS], callsTabShown && DoxelConfig.tabShowCalls, animated);
+            tabsView.setViewVisible(tabs[INDEX_PROFILE], DoxelConfig.tabShowProfile, animated);
         }
     }
 
@@ -1238,7 +1270,7 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
         final float isProfile = 1f - MathUtils.clamp(Math.abs(POSITION_PROFILE - animatedPosition), 0, 1);
         final float hide = 1f - AndroidUtilities.getNavigationBarThirdButtonsFactor(0, 1f, navigationBarHeight);
         float alpha = (1f - isProfile * hide) * animatorTabsVisible.getFloatValue();
-        if (tabletLayout) {
+        if (tabletLayout || !DoxelConfig.showBottomTabs) {
             alpha = 0.0f;
         }
 
@@ -1248,6 +1280,15 @@ public class MainTabsActivity extends ViewPagerActivity implements NotificationC
     }
 
     private void checkUi_tabsPosition() {
+        if (!DoxelConfig.showBottomTabs) {
+            tabsViewWrapper.setVisibility(View.GONE);
+            tabsView.setClickable(false);
+            tabsView.setEnabled(false);
+            tabsView.setAlpha(0f);
+            tabsView.setVisibility(View.GONE);
+            return;
+        }
+        tabsViewWrapper.setVisibility(View.VISIBLE);
         final boolean isUpdateLayoutVisible = updateLayoutWrapper.isUpdateLayoutVisible();
         final int updateLayoutHeight = isUpdateLayoutVisible ? dp(UpdateLayoutWrapper.HEIGHT) : 0;
         final int normalY = -(updateLayoutHeight);

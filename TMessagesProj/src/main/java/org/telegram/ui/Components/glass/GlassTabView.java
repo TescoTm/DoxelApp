@@ -27,6 +27,7 @@ import androidx.core.graphics.ColorUtils;
 import androidx.core.math.MathUtils;
 
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DoxelConfig;
 import org.telegram.messenger.ContactsController;
 import org.telegram.messenger.DocumentObject;
 import org.telegram.messenger.ImageLocation;
@@ -95,6 +96,8 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
 
         defaultTextPaint = new TextPaint(textView.getPaint());
         addView(textView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL | Gravity.TOP, 0, 28.33f, 0, 0));
+
+        updateTitleVisibility();
 
         counter = new AnimatedTextView.AnimatedTextDrawable();
         counter.setTypeface(AndroidUtilities.bold());
@@ -236,6 +239,16 @@ public class GlassTabView extends FrameLayout implements MainTabsLayout.Tab, Fac
         checkPlayAnimation(animated);
 
         textView.setTypeface(selected ? AndroidUtilities.getTypeface(AndroidUtilities.TYPEFACE_ROBOTO_EXTRA_BOLD) : AndroidUtilities.bold());
+    }
+
+    public void updateTitleVisibility() {
+        boolean showTitle = DoxelConfig.showBottomTabsTitles;
+        if (textView != null) {
+            textView.setVisibility(showTitle ? View.VISIBLE : View.GONE);
+        }
+        if (imageView != null) {
+            imageView.setTranslationY(showTitle ? 0 : dp(6));
+        }
     }
 
     public boolean isTabSelected() {

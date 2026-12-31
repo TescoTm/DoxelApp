@@ -99,6 +99,7 @@ import androidx.viewpager.widget.ViewPager;
 
 import org.telegram.messenger.AccountInstance;
 import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.DoxelConfig;
 import org.telegram.messenger.AnimationNotificationsLocker;
 import org.telegram.messenger.ApplicationLoader;
 import org.telegram.messenger.BirthdayController;
@@ -865,7 +866,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 h += storiesHeight * (1f - searchAnimationProgress) * (1f - rightSlidingProgress) * (1f - progressToActionMode);
             }
             h += storiesOverscroll;
-            h += dp(SEARCH_FIELD_HEIGHT) * (1f - progressToActionMode) * (1f - searchAnimationProgress) * (1f - rightSlidingProgress);
+            h += dp(getEffectiveSearchHeight()) * (1f - progressToActionMode) * (1f - searchAnimationProgress) * (1f - rightSlidingProgress);
 
             return (int) h;
         }
@@ -1296,9 +1297,17 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     childTop = actionBar.getMeasuredHeight();
                 } else if (child instanceof ViewPage) {
                     childTop = 0;
-                } else if (child == topPanelLayout || child == topBubblesFadeView || child == filterTabsView) {
+                } else if (child == topPanelLayout || child == topBubblesFadeView) {
                     childTop += actionBar.getMeasuredHeight();
-                    childTop += dp(SEARCH_FIELD_HEIGHT);
+                    childTop += dp(getEffectiveSearchHeight());
+                } else if (child == filterTabsView) {
+                    if (DoxelConfig.showFoldersAtBottom) {
+                        int bottomSpace = (hasMainTabs && DoxelConfig.showBottomTabs) ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
+                        childTop = H - paddingBottom - height - bottomSpace - dp(6);
+                    } else {
+                        childTop += actionBar.getMeasuredHeight();
+                        childTop += dp(getEffectiveSearchHeight());
+                    }
                 } else if (dialogStoriesCell != null && dialogStoriesCell.getPremiumHint() == child) {
                     continue;
                 }
@@ -2053,7 +2062,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 t += dp(DialogStoriesCell.HEIGHT_IN_DP);
             }
             if (!actionModeFullyShowed) {
-                t += dp(SEARCH_FIELD_HEIGHT);
+                t += dp(getEffectiveSearchHeight());
             }
             additionalPadding = 0;
 
@@ -2061,8 +2070,10 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             final float topPanelsVisibility = topPanelLayout != null ? topPanelLayout.getMetadata().getTotalVisibility() : 0f;
 
             final float filterTabsHeight = dp(36 + 14) + (filterTabsView != null ? filterTabsView.getUnreadOnlyBannerHeight() : 0);
-            t += (int) (filterTabsHeight * filterTabsVisibility);
-            additionalPadding += (int) (filterTabsHeight * filterTabsVisibility);
+            if (!DoxelConfig.showFoldersAtBottom) {
+                t += (int) (filterTabsHeight * filterTabsVisibility);
+                additionalPadding += (int) (filterTabsHeight * filterTabsVisibility);
+            }
 
             if (topPanelLayout != null) {
                 final int h = (int) topPanelLayout.getAnimatedHeightWithPadding(lerp((float) dp(14), dp(7), filterTabsVisibility));
@@ -2883,8 +2894,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
 
         BirthdayController.getInstance(currentAccount).check();
-        additionNavigationBarHeight = hasMainTabs ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
-        additionFloatingButtonOffset = hasMainTabs ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
+        additionNavigationBarHeight = (hasMainTabs && DoxelConfig.showBottomTabs) ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
+        additionFloatingButtonOffset = (hasMainTabs && DoxelConfig.showBottomTabs) ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
 
         return true;
     }
@@ -3595,7 +3606,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
 
                 @Override
                 public int getTabCounter(int tabId) {
-                    if (initialDialogsType == DIALOGS_TYPE_FORWARD) {
+                    if (initialDialogsType == DIALOGS_TYPE_FORWARD || DoxelConfig.hideFolderCounter) {
                         return 0;
                     }
                     if (tabId == filterTabsView.getDefaultTabId()) {
@@ -5697,11 +5708,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         }
     }
 
+    private int getEffectiveSearchHeight() {
+        return DoxelConfig.hideSearchBarInChats ? 0 : SEARCH_FIELD_HEIGHT;
+    }
+
     private int getMaxScrollYOffset() {
         if (hasStories) {
-            return dp(DialogStoriesCell.HEIGHT_IN_DP) + dp(SEARCH_FIELD_HEIGHT);
+            return dp(DialogStoriesCell.HEIGHT_IN_DP) + dp(getEffectiveSearchHeight());
         } else {
-            return dp(SEARCH_FIELD_HEIGHT);
+            return dp(getEffectiveSearchHeight());
         }
     }
 
@@ -6774,6 +6789,20 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         viewPages[a].dialogsAdapter.setDialogsType(viewPages[a].dialogsType);
         viewPages[a].layoutManager.scrollToPositionWithOffset(viewPages[a].dialogsType == DIALOGS_TYPE_DEFAULT && hasHiddenArchive() && viewPages[a].archivePullViewState == ARCHIVE_ITEM_STATE_HIDDEN ? 1 : 0, (int) scrollYOffset);
         checkListLoad(viewPages[a]);
+        updateDoxelFolderTitle(filter);
+    }
+
+    private void updateDoxelFolderTitle(MessagesController.DialogFilter filter) {
+        if (actionBar == null || onlySelect || folderId != 0 || communityId != 0 || !TextUtils.isEmpty(searchString) || initialDialogsType != DIALOGS_TYPE_DEFAULT) {
+            return;
+        }
+        if (DoxelConfig.folderNameAsTitle && filter != null && !filter.isDefault() && !TextUtils.isEmpty(filter.name)) {
+            actionBar.setTitle(filter.name, null);
+        } else if (logoDrawable != null) {
+            SpannableStringBuilder ssb = new SpannableStringBuilder(getString(R.string.AppName));
+            ssb.setSpan(new ImageSpan(logoDrawable), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            actionBar.setTitle(ssb, statusDrawable);
+        }
     }
 
     private boolean scrollBarVisible = true;
@@ -6820,13 +6849,24 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     selectWithStableId = true;
                 }
                 filterTabsView.removeTabs();
+                int firstVisibleId = -1;
                 for (int a = 0, N = filters.size(); a < N; a++) {
                     if (filters.get(a).isDefault()) {
+                        if (DoxelConfig.hideAllChatsTab) {
+                            continue;
+                        }
                         filterTabsView.addTab(a, 0, LocaleController.getString(R.string.FilterAllChats), null, false, true, filters.get(a).locked);
                     } else {
                         final MessagesController.DialogFilter filter = filters.get(a);
                         filterTabsView.addTab(a, filter.localId, filter.name, filter.entities, filter.title_noanimate, false, filters.get(a).locked);
                     }
+                    if (firstVisibleId == -1) {
+                        firstVisibleId = a;
+                    }
+                }
+                if (DoxelConfig.hideAllChatsTab && firstVisibleId != -1 && (viewPages[0].selectedType == 0 && filters.get(0).isDefault())) {
+                    viewPages[0].selectedType = firstVisibleId;
+                    updateCurrentTab = true;
                 }
                 if (stableId >= 0) {
                     if (selectWithStableId) {
@@ -7007,6 +7047,22 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Override
     public void onResume() {
         super.onResume();
+        additionNavigationBarHeight = (hasMainTabs && DoxelConfig.showBottomTabs) ? dp(MAIN_TABS_HEIGHT_WITH_MARGINS) : 0;
+        additionFloatingButtonOffset = (hasMainTabs && DoxelConfig.showBottomTabs) ? dp(DialogsActivity.MAIN_TABS_HEIGHT + DialogsActivity.MAIN_TABS_MARGIN) : 0;
+        checkUi_searchFieldVisibility();
+        if (filterTabsView != null) {
+            updateFilterTabs(true, false);
+            filterTabsView.invalidate();
+        }
+        if (viewPages != null && viewPages.length > 0 && viewPages[0] != null) {
+            ArrayList<MessagesController.DialogFilter> flts = getMessagesController().getDialogFilters();
+            if (flts != null && viewPages[0].selectedType >= 0 && viewPages[0].selectedType < flts.size()) {
+                updateDoxelFolderTitle(flts.get(viewPages[0].selectedType));
+            }
+            if (viewPages[0].listView != null) {
+                viewPages[0].listView.requestLayout();
+            }
+        }
         listViewTick();
         if (dialogStoriesCell != null) {
             dialogStoriesCell.onResume();
@@ -13980,7 +14036,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         final float actionModeVisible = Math.max(progressToActionMode, animatorActionModeVisible.getFloatValue());
         final float searchFieldVisible = animatorSearchVisible.getFloatValue();
 
-        final float factor0 = isSupportSearch() ? 1 : 0;
+        final float factor0 = isSupportSearch() && !DoxelConfig.hideSearchBarInChats ? 1 : 0;
         final float factor1 = (1f - actionModeVisible) * (1f - animatorDoneButtonVisible.getFloatValue());
         final float factor2 = Math.max(searchFieldVisible, alphaByScrollOffset * (1f - getRightSlidingProgress()));
 
@@ -14060,7 +14116,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private void checkUi_itemSearchVisibility() {
-        final float factor0 = isSupportSearch() ? 1 : 0;
+        final float factor0 = isSupportSearch() && !DoxelConfig.hideSearchBarInChats ? 1 : 0;
         final float factor1 = animatorSearchButtonVisible.getFloatValue();
         final float factor2 = 1f - getRightSlidingProgress();
         final float factor3 = 1f - animatorDoneButtonVisible.getFloatValue();
@@ -14112,9 +14168,9 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             final int mainTabTop = mainTabBottom - dp(DialogsActivity.MAIN_TABS_HEIGHT);
 
             final int actionBarHeight = actionBar.getMeasuredHeight()
-                + dp(DialogsActivity.SEARCH_FIELD_HEIGHT)
+                + dp(getEffectiveSearchHeight())
                 + dp(hasStories ? DialogStoriesCell.HEIGHT_IN_DP : 0)
-                + (filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE ? filterTabsView.getMeasuredHeight() : 0)
+                + (!DoxelConfig.showFoldersAtBottom && filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE ? filterTabsView.getMeasuredHeight() : 0)
                 + (topPanelLayout != null && topPanelLayout.getVisibility() == View.VISIBLE ? topPanelLayout.getSumHeightOfAllVisibleChild() : 0)
                 + ((int) scrollYOffset);
 
@@ -14145,12 +14201,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     }
 
     private int calculateListViewPaddingBottom() {
+        int extraFolders = (DoxelConfig.showFoldersAtBottom && filterTabsView != null && filterTabsView.getVisibility() == View.VISIBLE)
+                ? filterTabsView.getMeasuredHeight() + dp(8) : 0;
         if (commentView != null) {
-            return (int) (windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(9) + chatInputViewsContainer.getInputBubbleHeight() + dp(7) + dp(2));
+            return (int) (windowInsetsStateHolder.getAnimatedMaxBottomInset() + dp(9) + chatInputViewsContainer.getInputBubbleHeight() + dp(7) + dp(2)) + extraFolders;
         } else if (communityId != 0) {
-            return navigationBarHeight + dp(12 + 48 + 12);
+            return navigationBarHeight + dp(12 + 48 + 12) + extraFolders;
         } else {
-            return navigationBarHeight + additionNavigationBarHeight;
+            return navigationBarHeight + additionNavigationBarHeight + extraFolders;
         }
     }
 

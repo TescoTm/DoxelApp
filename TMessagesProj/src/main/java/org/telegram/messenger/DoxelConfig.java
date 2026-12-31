@@ -48,6 +48,48 @@ public class DoxelConfig {
     public static String geminiSystemPrompt;
     public static int geminiTemperature;
 
+    // General
+    public static boolean silenceNonContacts;
+    public static boolean defaultNotificationIcon;
+    public static boolean residentNotification;
+    public static boolean ignoreMentions;
+    public static boolean hideStories;
+    public static boolean archiveStories;
+    public static boolean systemFonts;
+    public static int tabletMode; // 0 = Auto, 1 = On, 2 = Off
+    public static int downloadSpeedBoost; // 0 = Off, 1 = Normal, 2 = Extreme
+    public static boolean uploadSpeedBoost;
+    public static boolean slowNetworkMode;
+
+    // Appearance
+    public static boolean centerTitle;
+    public static boolean hideSearchBarInChats;
+    public static boolean snowflakes;
+    public static boolean oneUiSwitch;
+    public static boolean disableDividers;
+    public static boolean iosSections;
+    public static int glareEffects; // 0 = Default, 1 = Subtle, 2 = Disabled
+
+    // Folders
+    public static boolean hideAllChatsTab;
+    public static boolean hideFolderCounter;
+    public static boolean includeMutedInCounters;
+    public static int folderTabStyle; // 0 = Default, 1 = Pill, 2 = Minimal, 3 = Compact
+    public static boolean folderAddStroke;
+    public static boolean folderNameAsTitle;
+    public static boolean showFoldersAtBottom;
+
+    // Bottom Tabs Organizer
+    public static boolean showBottomTabs;
+    public static boolean showBottomTabsTitles;
+    public static boolean alwaysSearchInChats;
+    public static boolean tabShowNews;
+    public static boolean tabShowChats;
+    public static boolean tabShowContacts;
+    public static boolean tabShowSettings;
+    public static boolean tabShowCalls;
+    public static boolean tabShowProfile;
+
     private static boolean loaded;
     private static List<String[]> countryEntries;
 
@@ -87,6 +129,44 @@ public class DoxelConfig {
         geminiModelName = prefs.getString("geminiModelName", "gemini-2.5-flash");
         geminiSystemPrompt = prefs.getString("geminiSystemPrompt", "");
         geminiTemperature = prefs.getInt("geminiTemperature", 7);
+
+        silenceNonContacts = prefs.getBoolean("silenceNonContacts", false);
+        defaultNotificationIcon = prefs.getBoolean("defaultNotificationIcon", false);
+        residentNotification = prefs.getBoolean("residentNotification", false);
+        ignoreMentions = prefs.getBoolean("ignoreMentions", false);
+        hideStories = prefs.getBoolean("hideStories", false);
+        archiveStories = prefs.getBoolean("archiveStories", false);
+        systemFonts = prefs.getBoolean("systemFonts", false);
+        tabletMode = prefs.getInt("tabletMode", 0);
+        downloadSpeedBoost = prefs.getInt("downloadSpeedBoost", 0);
+        uploadSpeedBoost = prefs.getBoolean("uploadSpeedBoost", false);
+        slowNetworkMode = prefs.getBoolean("slowNetworkMode", false);
+
+        centerTitle = prefs.getBoolean("centerTitle", false);
+        hideSearchBarInChats = prefs.getBoolean("hideSearchBarInChats", false);
+        snowflakes = prefs.getBoolean("snowflakes", false);
+        oneUiSwitch = prefs.getBoolean("oneUiSwitch", false);
+        disableDividers = prefs.getBoolean("disableDividers", false);
+        iosSections = prefs.getBoolean("iosSections", true);
+        glareEffects = prefs.getInt("glareEffects", 0);
+
+        hideAllChatsTab = prefs.getBoolean("hideAllChatsTab", false);
+        hideFolderCounter = prefs.getBoolean("hideFolderCounter", false);
+        includeMutedInCounters = prefs.getBoolean("includeMutedInCounters", false);
+        folderTabStyle = prefs.getInt("folderTabStyle", 0);
+        folderAddStroke = prefs.getBoolean("folderAddStroke", false);
+        folderNameAsTitle = prefs.getBoolean("folderNameAsTitle", false);
+        showFoldersAtBottom = prefs.getBoolean("showFoldersAtBottom", false);
+
+        showBottomTabs = prefs.getBoolean("showBottomTabs", true);
+        showBottomTabsTitles = prefs.getBoolean("showBottomTabsTitles", true);
+        alwaysSearchInChats = prefs.getBoolean("alwaysSearchInChats", false);
+        tabShowNews = prefs.getBoolean("tabShowNews", true);
+        tabShowChats = prefs.getBoolean("tabShowChats", true);
+        tabShowContacts = prefs.getBoolean("tabShowContacts", true);
+        tabShowSettings = prefs.getBoolean("tabShowSettings", true);
+        tabShowCalls = prefs.getBoolean("tabShowCalls", true);
+        tabShowProfile = prefs.getBoolean("tabShowProfile", true);
         loaded = true;
     }
 
@@ -144,6 +224,101 @@ public class DoxelConfig {
             case "oldTimeStyle":
                 oldTimeStyle = value;
                 break;
+            case "silenceNonContacts":
+                silenceNonContacts = value;
+                break;
+            case "defaultNotificationIcon":
+                defaultNotificationIcon = value;
+                break;
+            case "residentNotification":
+                residentNotification = value;
+                try {
+                    MessagesController.getMainSettings(UserConfig.selectedAccount).edit().putBoolean("keepAliveService", value).apply();
+                    ApplicationLoader.startPushService();
+                } catch (Throwable ignore) {
+                }
+                break;
+            case "ignoreMentions":
+                ignoreMentions = value;
+                break;
+            case "hideStories":
+                hideStories = value;
+                break;
+            case "archiveStories":
+                archiveStories = value;
+                break;
+            case "systemFonts":
+                systemFonts = value;
+                break;
+            case "uploadSpeedBoost":
+                uploadSpeedBoost = value;
+                break;
+            case "slowNetworkMode":
+                slowNetworkMode = value;
+                break;
+            case "centerTitle":
+                centerTitle = value;
+                break;
+            case "hideSearchBarInChats":
+                hideSearchBarInChats = value;
+                break;
+            case "snowflakes":
+                snowflakes = value;
+                break;
+            case "oneUiSwitch":
+                oneUiSwitch = value;
+                break;
+            case "disableDividers":
+                disableDividers = value;
+                break;
+            case "iosSections":
+                iosSections = value;
+                break;
+            case "hideAllChatsTab":
+                hideAllChatsTab = value;
+                break;
+            case "hideFolderCounter":
+                hideFolderCounter = value;
+                break;
+            case "includeMutedInCounters":
+                includeMutedInCounters = value;
+                break;
+            case "folderAddStroke":
+                folderAddStroke = value;
+                break;
+            case "folderNameAsTitle":
+                folderNameAsTitle = value;
+                break;
+            case "showFoldersAtBottom":
+                showFoldersAtBottom = value;
+                break;
+            case "showBottomTabs":
+                showBottomTabs = value;
+                break;
+            case "showBottomTabsTitles":
+                showBottomTabsTitles = value;
+                break;
+            case "alwaysSearchInChats":
+                alwaysSearchInChats = value;
+                break;
+            case "tabShowNews":
+                tabShowNews = value;
+                break;
+            case "tabShowChats":
+                tabShowChats = value;
+                break;
+            case "tabShowContacts":
+                tabShowContacts = value;
+                break;
+            case "tabShowSettings":
+                tabShowSettings = value;
+                break;
+            case "tabShowCalls":
+                tabShowCalls = value;
+                break;
+            case "tabShowProfile":
+                tabShowProfile = value;
+                break;
         }
     }
 
@@ -153,6 +328,18 @@ public class DoxelConfig {
             audioSource = value;
         } else if ("geminiTemperature".equals(key)) {
             geminiTemperature = Math.max(1, Math.min(10, value));
+        } else if ("tabletMode".equals(key)) {
+            tabletMode = Math.max(0, Math.min(2, value));
+            try {
+                AndroidUtilities.resetTabletFlag();
+            } catch (Throwable ignore) {
+            }
+        } else if ("downloadSpeedBoost".equals(key)) {
+            downloadSpeedBoost = Math.max(0, Math.min(2, value));
+        } else if ("glareEffects".equals(key)) {
+            glareEffects = Math.max(0, Math.min(2, value));
+        } else if ("folderTabStyle".equals(key)) {
+            folderTabStyle = Math.max(0, Math.min(3, value));
         }
     }
 
@@ -376,6 +563,39 @@ public class DoxelConfig {
         long usedMb = Math.max(0L, (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L));
         double pct = Math.min(100.0, ((rt.totalMemory() - rt.freeMemory()) * 100.0) / Math.max(1L, rt.maxMemory()));
         return String.format(Locale.US, "Max heap available: %d MB\nUsed heap: %d MB\nUsed heap (%%): %.1f%%", maxMb, usedMb, pct);
+    }
+
+    public static String getTabletModeLabel(boolean fa) {
+        switch (tabletMode) {
+            case 1: return fa ? "فعال (همیشه)" : "On";
+            case 2: return fa ? "غیرفعال" : "Off";
+            default: return fa ? "خودکار" : "Auto";
+        }
+    }
+
+    public static String getDownloadBoostLabel(boolean fa) {
+        switch (downloadSpeedBoost) {
+            case 1: return fa ? "سریع" : "Fast";
+            case 2: return fa ? "حداکثری (Extreme)" : "Extreme";
+            default: return fa ? "خاموش" : "Off";
+        }
+    }
+
+    public static String getFolderTabStyleLabel(boolean fa) {
+        switch (folderTabStyle) {
+            case 1: return fa ? "کپسولی (Rounded Pill)" : "Rounded Pill";
+            case 2: return fa ? "ساده (Minimal)" : "Minimal";
+            case 3: return fa ? "فشرده (Compact)" : "Compact";
+            default: return fa ? "پیش‌فرض (متن و شمارنده)" : "Default";
+        }
+    }
+
+    public static String getGlareEffectsLabel(boolean fa) {
+        switch (glareEffects) {
+            case 1: return fa ? "ملایم" : "Subtle";
+            case 2: return fa ? "خاموش" : "Disabled";
+            default: return fa ? "پیش‌فرض" : "Default";
+        }
     }
 
     public static void cleanupHeap() {
