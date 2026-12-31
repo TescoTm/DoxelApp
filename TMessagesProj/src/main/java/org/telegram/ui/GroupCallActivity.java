@@ -4605,6 +4605,12 @@ public class GroupCallActivity extends BottomSheet implements NotificationCenter
         pipItem.setContentDescription(getString(R.string.AccDescrPipMode));
         ThemeBind.selectorBackground(pipItem, Theme.createSelectorDrawable(Theme.getColor(Theme.key_voipgroup_actionBarItemsSelector), 6), null, ThemeBind.of(Theme.key_voipgroup_actionBarItemsSelector));
         pipItem.setOnClickListener(v -> {
+            if (Build.VERSION.SDK_INT >= 23 && !AndroidUtilities.checkInlinePermissions(getContext())
+                    && !MessagesController.getGlobalMainSettings().getBoolean("asked_group_call_overlay", false)) {
+                MessagesController.getGlobalMainSettings().edit().putBoolean("asked_group_call_overlay", true).apply();
+                AlertsCreator.createDrawOverlayGroupCallPermissionDialog(getContext()).show();
+                return;
+            }
             // our own floating bubble: an overlay window with the permission, an in-app one without;
             // system PiP replaces the in-app one only when the user leaves the app
             GroupCallPip.clearForce();

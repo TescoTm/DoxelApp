@@ -266,7 +266,10 @@ public class GroupCallPipContent implements PipContent {
     public boolean needsPipOutsideApp() {
         final VoIPService service = VoIPService.getSharedInstance();
         final ChatObject.Call call = getCall();
-        return service != null && call != null && !service.isHangingUp() && !call.isScheduled() && !(call.call != null && call.call.rtmp_stream);
+        if (service == null || call == null || service.isHangingUp() || call.isScheduled() || (call.call != null && call.call.rtmp_stream)) {
+            return false;
+        }
+        return !collectVideos(call, service.getSelfId()).isEmpty();
     }
 
     @Override
