@@ -77,6 +77,7 @@ import org.telegram.ui.Components.AnimationProperties;
 import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.DoxelVolumeBoost;
 import org.telegram.ui.Components.ItemOptions;
 import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.LaunchActivity;
@@ -2660,6 +2661,9 @@ public class BottomSheet extends Dialog implements BaseFragment.AttachedSheet {
 
     @Override
     public boolean dispatchKeyEvent(@NonNull KeyEvent event) {
+        if (DoxelVolumeBoost.handleKeyEvent(getContext(), event, getWindow() != null ? getWindow().getDecorView() : container)) {
+            return true;
+        }
         return super.dispatchKeyEvent(event);
     }
 

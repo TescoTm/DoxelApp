@@ -60,6 +60,8 @@ public class DoxelConfig {
     public static int downloadSpeedBoost; // 0 = Off, 1 = Normal, 2 = Extreme
     public static boolean uploadSpeedBoost;
     public static boolean slowNetworkMode;
+    public static boolean musicVolumeBoostEnabled = true;
+    public static int musicVolumeGainPercent = 100;
 
     // Appearance
     public static boolean centerTitle;
@@ -147,6 +149,7 @@ public class DoxelConfig {
         downloadSpeedBoost = prefs.getInt("downloadSpeedBoost", 0);
         uploadSpeedBoost = prefs.getBoolean("uploadSpeedBoost", false);
         slowNetworkMode = prefs.getBoolean("slowNetworkMode", false);
+        musicVolumeBoostEnabled = prefs.getBoolean("musicVolumeBoostEnabled", true);
 
         centerTitle = prefs.getBoolean("centerTitle", false);
         hideSearchBarInChats = prefs.getBoolean("hideSearchBarInChats", false);
@@ -335,6 +338,12 @@ public class DoxelConfig {
                 break;
             case "bottomTabsCustomVisibility":
                 bottomTabsCustomVisibility = value;
+                break;
+            case "musicVolumeBoostEnabled":
+                musicVolumeBoostEnabled = value;
+                if (!value) {
+                    musicVolumeGainPercent = 100;
+                }
                 break;
         }
     }

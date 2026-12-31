@@ -1471,6 +1471,10 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
             }
             if (audioPlayer != null) {
                 audioPlayer.setVolume(CastSync.isActive() ? 0.0f : volume * audioVolume);
+                int boost = (!useFrontSpeaker && !CastSync.isActive() && playingMessageObject != null && !playingMessageObject.isVoice() && DoxelConfig.musicVolumeBoostEnabled)
+                        ? DoxelConfig.musicVolumeGainPercent
+                        : 100;
+                audioPlayer.setLoudnessBoostPercent(boost);
             } else if (videoPlayer != null) {
                 videoPlayer.setVolume(CastSync.isActive() ? 0.0f : volume);
             }
@@ -1481,6 +1485,19 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
 
     public VideoPlayer getVideoPlayer() {
         return videoPlayer;
+    }
+
+    public boolean hasMusicPlayerForBoost() {
+        return DoxelConfig.musicVolumeBoostEnabled
+                && audioPlayer != null
+                && playingMessageObject != null
+                && !playingMessageObject.isVoice()
+                && !useFrontSpeaker
+                && !CastSync.isActive();
+    }
+
+    public void applyMusicVolumeBoost() {
+        setPlayerVolume();
     }
 
     private void startProgressTimer(final MessageObject currentPlayingMessageObject) {

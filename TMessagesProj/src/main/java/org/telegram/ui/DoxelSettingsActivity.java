@@ -84,6 +84,8 @@ public class DoxelSettingsActivity extends UniversalFragment {
     private static final int ID_UPLOAD_BOOST = 40;
     private static final int ID_SLOW_NETWORK = 41;
     private static final int ID_LOAD_ALL_DIALOGS = 42;
+    private static final int ID_MUSIC_VOLUME_BOOST = 43;
+    private static final int ID_MUSIC_VOLUME_LEVEL = 44;
 
     // Appearance
     private static final int ID_CENTER_TITLE = 50;
@@ -288,6 +290,12 @@ public class DoxelSettingsActivity extends UniversalFragment {
                 .setChecked(DoxelConfig.systemFonts));
         items.add(UItem.asButton(ID_TABLET_MODE, tr("حالت تبلت (Tablet mode)", "Tablet mode"), DoxelConfig.getTabletModeLabel(isFa())));
         items.add(UItem.asShadow(null));
+
+        items.add(UItem.asHeader(tr("صدا و موزیک (Audio & Music)", "Audio & Music")));
+        items.add(UItem.asCheck(ID_MUSIC_VOLUME_BOOST, tr("تقویت صدای موزیک تا ۲۰۰٪ با کلید ولوم", "Music volume boost up to 200% via volume keys"))
+                .setChecked(DoxelConfig.musicVolumeBoostEnabled));
+        items.add(UItem.asButton(ID_MUSIC_VOLUME_LEVEL, tr("سطح تقویت صدای فعلی موزیک", "Current music volume boost"), DoxelConfig.musicVolumeGainPercent + "%"));
+        items.add(UItem.asShadow(tr("وقتی صدای گوشی روی ۱۰۰٪ است و آهنگ پخش می‌شود، با فشردن کلید ولوم بالا صدا تا ۲۰۰٪ تقویت می‌شود و با ولوم پایین برمی‌گردد.", "When phone media volume is at 100%, pressing Volume Up boosts music up to 200% and Volume Down lowers it back.")));
 
         items.add(UItem.asHeader(tr("شبکه و سرعت انتقال (Network)", "Network")));
         items.add(UItem.asButton(ID_DOWNLOAD_BOOST, tr("افزایش سرعت دانلود (Download speed boost)", "Download speed boost"), DoxelConfig.getDownloadBoostLabel(isFa())));
@@ -563,6 +571,25 @@ public class DoxelSettingsActivity extends UniversalFragment {
                         tr("سریع (Normal)", "Fast"),
                         tr("حداکثری (Extreme)", "Extreme")
                 }, which -> DoxelConfig.setInt("downloadSpeedBoost", which));
+                return;
+            case ID_MUSIC_VOLUME_BOOST:
+                DoxelConfig.setBoolean("musicVolumeBoostEnabled", !DoxelConfig.musicVolumeBoostEnabled);
+                org.telegram.messenger.MediaController.getInstance().applyMusicVolumeBoost();
+                break;
+            case ID_MUSIC_VOLUME_LEVEL:
+                showIntChoiceDialog(tr("سطح تقویت صدای موزیک", "Music volume boost"), new String[]{
+                        "100% (" + tr("عادی", "Normal") + ")",
+                        "120%",
+                        "140%",
+                        "160%",
+                        "180%",
+                        "200% (" + tr("حداکثر", "Max") + ")"
+                }, which -> {
+                    DoxelConfig.musicVolumeBoostEnabled = true;
+                    DoxelConfig.setBoolean("musicVolumeBoostEnabled", true);
+                    DoxelConfig.musicVolumeGainPercent = 100 + which * 20;
+                    org.telegram.messenger.MediaController.getInstance().applyMusicVolumeBoost();
+                });
                 return;
             case ID_UPLOAD_BOOST:
                 DoxelConfig.setBoolean("uploadSpeedBoost", !DoxelConfig.uploadSpeedBoost);

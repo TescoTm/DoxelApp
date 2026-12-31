@@ -17,6 +17,7 @@ import android.content.SharedPreferences;
 import android.graphics.SurfaceTexture;
 import android.media.AudioManager;
 import android.media.MediaCodecInfo;
+import android.media.audiofx.LoudnessEnhancer;
 import android.media.MediaCodecList;
 import android.media.MediaFormat;
 import android.net.Uri;
@@ -1435,6 +1436,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
     public void releasePlayer(boolean async) {
         activePlayers.remove(playerId);
+        releaseLoudnessEnhancer();
         if (player != null) {
             player.release();
             player = null;
@@ -1632,6 +1634,64 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
     @Override
     public void onRepeatModeChanged(int repeatMode) {
 
+    }
+
+    private LoudnessEnhancer loudnessEnhancer;
+    private int loudnessEnhancerSessionId;
+    private int loudnessBoostGainMb;
+
+    public void setLoudnessBoostPercent(int percent) {
+        int clamped = Math.max(100, Math.min(200, percent));
+        loudnessBoostGainMb = (clamped - 100) * 10;
+        applyLoudnessEnhancer();
+    }
+
+    private void applyLoudnessEnhancer() {
+        if (player == null) {
+            return;
+        }
+        int sessionId = player.getAudioSessionId();
+        if (sessionId == C.AUDIO_SESSION_ID_UNSET || sessionId == 0) {
+            return;
+        }
+        try {
+            if (loudnessBoostGainMb <= 0) {
+                if (loudnessEnhancer != null) {
+                    loudnessEnhancer.setTargetGain(0);
+                    loudnessEnhancer.setEnabled(false);
+                }
+                return;
+            }
+            if (loudnessEnhancer == null || loudnessEnhancerSessionId != sessionId) {
+                releaseLoudnessEnhancer();
+                loudnessEnhancer = new LoudnessEnhancer(sessionId);
+                loudnessEnhancerSessionId = sessionId;
+            }
+            loudnessEnhancer.setTargetGain(loudnessBoostGainMb);
+            loudnessEnhancer.setEnabled(true);
+        } catch (Throwable e) {
+            FileLog.e(e);
+        }
+    }
+
+    private void releaseLoudnessEnhancer() {
+        if (loudnessEnhancer != null) {
+            try {
+                loudnessEnhancer.setEnabled(false);
+            } catch (Throwable ignore) {
+            }
+            try {
+                loudnessEnhancer.release();
+            } catch (Throwable ignore) {
+            }
+            loudnessEnhancer = null;
+            loudnessEnhancerSessionId = 0;
+        }
+    }
+
+    @Override
+    public void onAudioSessionIdChanged(EventTime eventTime, int audioSessionId) {
+        applyLoudnessEnhancer();
     }
 
     public void setVolume(float volume) {
@@ -1903,6 +1963,9 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
             delegate.onStateChanged(playWhenReady, playbackState);
             lastReportedPlayWhenReady = playWhenReady;
             lastReportedPlaybackState = playbackState;
+        }
+        if (playbackState == Player.STATE_READY && loudnessBoostGainMb > 0) {
+            applyLoudnessEnhancer();
         }
     }
 

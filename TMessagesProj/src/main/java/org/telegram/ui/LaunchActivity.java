@@ -187,6 +187,7 @@ import org.telegram.ui.Components.BlockingUpdateView;
 import org.telegram.ui.Components.Bulletin;
 import org.telegram.ui.Components.BulletinFactory;
 import org.telegram.ui.Components.CubicBezierInterpolator;
+import org.telegram.ui.Components.DoxelVolumeBoost;
 import org.telegram.ui.Components.Easings;
 import org.telegram.ui.Components.EmbedBottomSheet;
 import org.telegram.ui.Components.EmojiPacksAlert;
@@ -8874,6 +8875,11 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             if (baseFragment != null && baseFragment.getLastStoryViewer() != null) {
                 baseFragment.getLastStoryViewer().dispatchKeyEvent(event);
                 return true;
+            }
+            if (VoIPService.getSharedInstance() == null && (!PhotoViewer.hasInstance() || !PhotoViewer.getInstance().isVisible())) {
+                if (DoxelVolumeBoost.handleKeyEvent(this, event, getWindow() != null ? getWindow().getDecorView() : null)) {
+                    return true;
+                }
             }
         }
         if (event.getAction() == KeyEvent.ACTION_DOWN && (event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP || event.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN)) {
