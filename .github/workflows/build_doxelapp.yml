@@ -3,10 +3,10 @@ name: Build DoxelApp Telegram APK
 on:
   workflow_dispatch:
     inputs:
-      abis:
-        description: 'Target ABIs (e.g. arm64-v8a or arm64-v8a,armeabi-v7a)'
+      release_tag:
+        description: 'GitHub Release tag'
         required: false
-        default: 'arm64-v8a,armeabi-v7a'
+        default: 'v13.5'
 
 permissions:
   contents: write
@@ -73,33 +73,65 @@ jobs:
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Build Standalone APK
+      - name: Build Standalone APKs (Universal, arm64-v8a, armeabi-v7a)
         env:
           RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: |
           chmod +x gradlew
-          ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone             -PABI_FILTERS="${{ inputs.abis || 'arm64-v8a,armeabi-v7a' }}"             -PRELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-android}"             -PRELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-androidkey}"             -PRELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-android}"             --no-daemon --stacktrace
-
-      - name: Prepare APK artifact
-        run: |
           mkdir -p dist
-          APK_PATH=$(find TMessagesProj_AppStandalone/build/outputs/apk -name "*.apk" | head -n 1)
-          echo "Built APK: $APK_PATH"
-          cp "$APK_PATH" "dist/Doxel.apk"
 
-      - name: Upload APK Artifact
+          build_variant() {
+            local abi_filter="$1"
+            local out_name="$2"
+            rm -rf TMessagesProj_AppStandalone/build/outputs/apk
+            ./gradlew :TMessagesProj_AppStandalone:assembleAfatStandalone \
+              -PABI_FILTERS="$abi_filter" \
+              -PRELEASE_STORE_PASSWORD="${RELEASE_STORE_PASSWORD:-android}" \
+              -PRELEASE_KEY_ALIAS="${RELEASE_KEY_ALIAS:-androidkey}" \
+              -PRELEASE_KEY_PASSWORD="${RELEASE_KEY_PASSWORD:-android}" \
+              --no-daemon --stacktrace
+            local apk_path
+            apk_path=$(find TMessagesProj_AppStandalone/build/outputs/apk -name "*.apk" | head -n 1)
+            if [ -z "$apk_path" ]; then
+              echo "APK not found for $abi_filter"
+              exit 1
+            fi
+            cp "$apk_path" "dist/$out_name"
+            echo "Built $out_name from $apk_path"
+            unzip -l "dist/$out_name" | grep "lib/" | head -n 10 || true
+          }
+
+          build_variant "arm64-v8a,armeabi-v7a" "Doxel-universal.apk"
+          build_variant "arm64-v8a" "Doxel-arm64-v8a.apk"
+          build_variant "armeabi-v7a" "Doxel-armeabi-v7a.apk"
+
+          (cd dist && python3 -m zipfile -c Doxel-13.5-APKs.zip Doxel-universal.apk Doxel-arm64-v8a.apk Doxel-armeabi-v7a.apk)
+          ls -lh dist/
+
+      - name: Upload APK Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: Doxel-APK
-          path: dist/Doxel.apk
+          name: Doxel-13.5-APKs
+          path: dist/
           retention-days: 30
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: doxelapp-${{ github.run_number }}
-          name: "تلگرام DoxelApp v13.5.0 (#${{ github.run_number }})"
-          body: "Custom personal Telegram build (com.doxelapp.messenger) with unlocked performance class & Liquid Glass."
-          files: dist/Doxel.apk
+          tag_name: ${{ inputs.release_tag || 'v13.5' }}
+          name: "DoxelApp v13.5"
+          body: |
+            تلگرام DoxelApp نسخه 13.5
+
+            فایل‌های نصبی:
+            - `Doxel-universal.apk` (هر دو معماری arm64-v8a + armeabi-v7a)
+            - `Doxel-arm64-v8a.apk` (گوشی‌های ۶۴ بیتی)
+            - `Doxel-armeabi-v7a.apk` (گوشی‌های ۳۲ بیتی)
+            - `Doxel-13.5-APKs.zip` (زیپ شامل هر ۳ نسخه)
+          files: |
+            dist/Doxel-universal.apk
+            dist/Doxel-arm64-v8a.apk
+            dist/Doxel-armeabi-v7a.apk
+            dist/Doxel-13.5-APKs.zip
