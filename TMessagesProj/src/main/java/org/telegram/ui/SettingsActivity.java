@@ -798,10 +798,13 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             items.add(UItem.asShadow(null));
         }
 
-        if (accountNumbers.size() > 0) {
+        if (accountNumbers.size() > 0 || UserConfig.getActivatedAccountsCount() < UserConfig.MAX_ACCOUNT_COUNT) {
             items.add(UItem.asHeader(getString(R.string.SettingsAccounts)));
             for (int i = 0; i < accountNumbers.size(); ++i) {
                 items.add(AccountCell.Factory.of(i, accountNumbers.get(i)));
+            }
+            if (UserConfig.getActivatedAccountsCount() < UserConfig.MAX_ACCOUNT_COUNT) {
+                items.add(SettingCell.Factory.of(31, IconBackgroundColors.BLUE_LIGHT.top, IconBackgroundColors.BLUE_LIGHT.bottom, R.drawable.msg_addbot, getString(R.string.AddAccount)));
             }
             items.add(UItem.asShadow(null));
         }
@@ -935,6 +938,21 @@ public class SettingsActivity extends BaseFragment implements NotificationCenter
             case 30:
                 presentSettingFragment(new DoxelSettingsActivity());
                 break;
+            case 31: {
+                Integer availableAccount = null;
+                for (int a = 0; a < UserConfig.MAX_ACCOUNT_COUNT; a++) {
+                    if (!UserConfig.getInstance(a).isClientActivated()) {
+                        availableAccount = a;
+                        break;
+                    }
+                }
+                if (availableAccount != null) {
+                    presentSettingFragment(new LoginActivity(availableAccount));
+                } else {
+                    showDialog(new LimitReachedBottomSheet(this, getContext(), LimitReachedBottomSheet.TYPE_ACCOUNTS, currentAccount, null));
+                }
+                break;
+            }
             case 1:
                 presentSettingFragment(new UserInfoActivity());
                 break;

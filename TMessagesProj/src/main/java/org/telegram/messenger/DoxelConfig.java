@@ -3,6 +3,8 @@ package org.telegram.messenger;
 import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.media.MediaRecorder;
+import android.os.Build;
 import android.text.TextUtils;
 
 import org.telegram.tgnet.ConnectionsManager;
@@ -35,7 +37,16 @@ public class DoxelConfig {
     public static boolean lowMemoryWarning;
     public static boolean rotateAvatarOnMusic;
     public static boolean hideSendAsChannel;
+    public static boolean profileFullColor;
+    public static boolean editTextSuggestionsFix;
+    public static boolean replacePunctuationMarks;
+    public static boolean oldTimeStyle;
+    public static int audioSource;
     public static String customInputHint;
+    public static String geminiApiKey;
+    public static String geminiModelName;
+    public static String geminiSystemPrompt;
+    public static int geminiTemperature;
 
     private static boolean loaded;
     private static List<String[]> countryEntries;
@@ -66,7 +77,16 @@ public class DoxelConfig {
         lowMemoryWarning = prefs.getBoolean("lowMemoryWarning", false);
         rotateAvatarOnMusic = prefs.getBoolean("rotateAvatarOnMusic", true);
         hideSendAsChannel = prefs.getBoolean("hideSendAsChannel", false);
+        profileFullColor = prefs.getBoolean("profileFullColor", true);
+        editTextSuggestionsFix = prefs.getBoolean("editTextSuggestionsFix", true);
+        replacePunctuationMarks = prefs.getBoolean("replacePunctuationMarks", false);
+        oldTimeStyle = prefs.getBoolean("oldTimeStyle", false);
+        audioSource = prefs.getInt("audioSource", 0);
         customInputHint = prefs.getString("customInputHint", "");
+        geminiApiKey = prefs.getString("geminiApiKey", "");
+        geminiModelName = prefs.getString("geminiModelName", "gemini-2.5-flash");
+        geminiSystemPrompt = prefs.getString("geminiSystemPrompt", "");
+        geminiTemperature = prefs.getInt("geminiTemperature", 7);
         loaded = true;
     }
 
@@ -112,7 +132,82 @@ public class DoxelConfig {
             case "hideSendAsChannel":
                 hideSendAsChannel = value;
                 break;
+            case "profileFullColor":
+                profileFullColor = value;
+                break;
+            case "editTextSuggestionsFix":
+                editTextSuggestionsFix = value;
+                break;
+            case "replacePunctuationMarks":
+                replacePunctuationMarks = value;
+                break;
+            case "oldTimeStyle":
+                oldTimeStyle = value;
+                break;
         }
+    }
+
+    public static void setInt(String key, int value) {
+        getPrefs().edit().putInt(key, value).apply();
+        if ("audioSource".equals(key)) {
+            audioSource = value;
+        } else if ("geminiTemperature".equals(key)) {
+            geminiTemperature = Math.max(1, Math.min(10, value));
+        }
+    }
+
+    public static void setString(String key, String value) {
+        String v = value != null ? value.trim() : "";
+        getPrefs().edit().putString(key, v).apply();
+        if ("geminiApiKey".equals(key)) {
+            geminiApiKey = v;
+        } else if ("geminiModelName".equals(key)) {
+            geminiModelName = TextUtils.isEmpty(v) ? "gemini-2.5-flash" : v;
+        } else if ("geminiSystemPrompt".equals(key)) {
+            geminiSystemPrompt = v;
+        }
+    }
+
+    public static int getAudioSource() {
+        switch (audioSource) {
+            case 1:
+                return MediaRecorder.AudioSource.CAMCORDER;
+            case 2:
+                return MediaRecorder.AudioSource.MIC;
+            case 3:
+                return MediaRecorder.AudioSource.VOICE_COMMUNICATION;
+            case 4:
+                return MediaRecorder.AudioSource.VOICE_RECOGNITION;
+            case 5:
+                return Build.VERSION.SDK_INT >= Build.VERSION_CODES.N ? MediaRecorder.AudioSource.UNPROCESSED : MediaRecorder.AudioSource.DEFAULT;
+            case 6:
+                return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q ? MediaRecorder.AudioSource.VOICE_PERFORMANCE : MediaRecorder.AudioSource.DEFAULT;
+            default:
+                return MediaRecorder.AudioSource.DEFAULT;
+        }
+    }
+
+    public static String getAudioSourceLabel() {
+        switch (audioSource) {
+            case 1: return "CAMCORDER";
+            case 2: return "MIC";
+            case 3: return "VOICE_COMMUNICATION";
+            case 4: return "VOICE_RECOGNITION";
+            case 5: return "UNPROCESSED";
+            case 6: return "VOICE_PERFORMANCE";
+            default: return "DEFAULT";
+        }
+    }
+
+    public static CharSequence applyPunctuationIfEnabled(CharSequence text) {
+        if (!replacePunctuationMarks || TextUtils.isEmpty(text)) {
+            return text;
+        }
+        String s = text.toString();
+        if (!s.contains("--")) {
+            return text;
+        }
+        return s.replace("---", "—").replace("--", "—");
     }
 
     public static void setCustomInputHint(String hint) {
@@ -273,6 +368,14 @@ public class DoxelConfig {
         long usedMb = Math.max(0L, usedBytes / (1024L * 1024L));
         double pct = Math.min(100.0, (usedBytes * 100.0) / Math.max(1L, maxBytes));
         return String.format(Locale.US, "%d / %d MB (%.1f%%)", usedMb, maxMb, pct);
+    }
+
+    public static String getHeapDetails() {
+        Runtime rt = Runtime.getRuntime();
+        long maxMb = Math.max(1L, rt.maxMemory() / (1024L * 1024L));
+        long usedMb = Math.max(0L, (rt.totalMemory() - rt.freeMemory()) / (1024L * 1024L));
+        double pct = Math.min(100.0, ((rt.totalMemory() - rt.freeMemory()) * 100.0) / Math.max(1L, rt.maxMemory()));
+        return String.format(Locale.US, "Max heap available: %d MB\nUsed heap: %d MB\nUsed heap (%%): %.1f%%", maxMb, usedMb, pct);
     }
 
     public static void cleanupHeap() {

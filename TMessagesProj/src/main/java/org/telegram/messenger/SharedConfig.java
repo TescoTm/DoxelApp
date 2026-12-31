@@ -1645,7 +1645,7 @@ public class SharedConfig {
             return overrideDevicePerformanceClass;
         }
         if (devicePerformanceClass == -1) {
-            devicePerformanceClass = Math.max(measureDevicePerformanceClass(), PERFORMANCE_CLASS_AVERAGE);
+            devicePerformanceClass = PERFORMANCE_CLASS_HIGH;
         }
         return devicePerformanceClass;
     }

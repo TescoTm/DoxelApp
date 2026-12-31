@@ -26,14 +26,14 @@ public class EditTextSuggestionsFix implements TextWatcher {
 
     @Override
     public void beforeTextChanged(CharSequence charSequence, int start, int count, int after) {
-        if (ignore) return;
+        if (ignore || !org.telegram.messenger.DoxelConfig.editTextSuggestionsFix) return;
         beforeSpans = saveSpans(charSequence);
         beforeSuggestionsCount = charSequence instanceof Spannable ? ((Spannable) charSequence).getSpans(0, charSequence.length(), SuggestionSpan.class).length : 0;
     }
 
     @Override
     public void onTextChanged(CharSequence charSequence, int startIndex, int beforeCount, int afterCount) {
-        if (ignore) return;
+        if (ignore || !org.telegram.messenger.DoxelConfig.editTextSuggestionsFix) return;
         final int suggestionsCount = charSequence instanceof Spannable ? ((Spannable) charSequence).getSpans(0, charSequence.length(), SuggestionSpan.class).length : 0;
         if (beforeSpans != null && (suggestionsCount > 0 || beforeSuggestionsCount > 0) && startIndex == 0 && beforeCount == afterCount) {
             ignore = true;

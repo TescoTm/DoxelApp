@@ -44,6 +44,7 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
+import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -78,6 +79,7 @@ import android.text.style.URLSpan;
 import android.text.util.Linkify;
 import android.util.Property;
 import android.util.SparseArray;
+import android.util.SparseBooleanArray;
 import android.util.SparseIntArray;
 import android.util.TypedValue;
 import android.view.Display;
@@ -1355,8 +1357,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         public void setBackgroundColorId(MessagesController.PeerColor peerColor, boolean animated) {
             if (peerColor != null) {
                 hasColorById = true;
-                color1 = peerColor.getBgColor1(Theme.isCurrentThemeDark());
-                color2 = peerColor.getBgColor2(Theme.isCurrentThemeDark());
+                final boolean peerDark = Theme.isCurrentThemeDark() || (org.telegram.messenger.DoxelConfig.profileFullColor && !isSettings());
+                color1 = peerColor.getBgColor1(peerDark);
+                color2 = peerColor.getBgColor2(peerDark);
                 actionBarBackgroundColor = ColorUtils.blendARGB(color1, color2, 0.25f);
                 if (peerColor.patternColor != 0) {
                     emojiColor = peerColor.patternColor;
@@ -2550,8 +2553,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
     public ActionBar createActionBar(Context context) {
         BaseFragment lastFragment = parentLayout.getLastFragment();
         if (lastFragment instanceof ChatActivity && ((ChatActivity) lastFragment).themeDelegate != null && ((ChatActivity) lastFragment).themeDelegate.getCurrentTheme() != null && !((ChatActivity) lastFragment).themeDelegate.isGiftTheme()) {
-            resourcesProvider = lastFragment.getResourceProvider();
+            parentResourcesProvider = lastFragment.getResourceProvider();
         }
+        peerResourcesProvider.setParent(parentResourcesProvider);
+        resourcesProvider = peerResourcesProvider;
         ActionBar actionBar = new ActionBar(context, resourcesProvider) {
             @Override
             public boolean onTouchEvent(MotionEvent event) {
@@ -2652,8 +2657,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         Theme.createChatResources(context, false);
         BaseFragment lastFragment = parentLayout.getLastFragment();
         if (lastFragment instanceof ChatActivity && ((ChatActivity) lastFragment).themeDelegate != null && ((ChatActivity) lastFragment).themeDelegate.getCurrentTheme() != null && !((ChatActivity) lastFragment).themeDelegate.isGiftTheme()) {
-            resourcesProvider = lastFragment.getResourceProvider();
+            parentResourcesProvider = lastFragment.getResourceProvider();
         }
+        peerResourcesProvider.setParent(parentResourcesProvider);
+        resourcesProvider = peerResourcesProvider;
         searchTransitionOffset = 0;
         searchTransitionProgress = 1f;
         searchMode = false;
@@ -3153,9 +3160,30 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              * The screen's gray, drawn here under everything (the list has none of its own), faded in and out by the
              * open/close transition: the previous screen shows through.
              */
+            private Paint peerFullBgPaint;
+            private LinearGradient peerFullBgShader;
+            private int peerFullBgH, peerFullBgC1, peerFullBgC2;
+
             private void drawScreenBackground(Canvas canvas) {
                 final float transition = playProfileAnimation == 0 ? 1f : avatarAnimationProgress;
                 if (transition <= 0f) {
+                    return;
+                }
+                if (peerResourcesProvider.isTinting() && topView != null && topView.hasColorById) {
+                    if (peerFullBgPaint == null) {
+                        peerFullBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+                    }
+                    final int cTop = topView.color2 != 0 ? topView.color2 : topView.color1;
+                    final int cBot = topView.color1;
+                    if (peerFullBgShader == null || peerFullBgH != getMeasuredHeight() || peerFullBgC1 != cTop || peerFullBgC2 != cBot) {
+                        peerFullBgH = getMeasuredHeight();
+                        peerFullBgC1 = cTop;
+                        peerFullBgC2 = cBot;
+                        peerFullBgShader = new LinearGradient(0, 0, 0, Math.max(1, peerFullBgH), cTop, cBot, Shader.TileMode.CLAMP);
+                        peerFullBgPaint.setShader(peerFullBgShader);
+                    }
+                    peerFullBgPaint.setAlpha((int) (255 * Math.min(1f, transition)));
+                    canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), peerFullBgPaint);
                     return;
                 }
                 grayPaint.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), Math.min(1f, transition)));
@@ -12615,6 +12643,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
 
     private void updatedPeerColor() {
         adaptedColors.clear();
+        peerResourcesProvider.setPeerColor(org.telegram.messenger.DoxelConfig.profileFullColor && !isSettings() ? peerColor : null);
         if (topView != null) {
             topView.setBackgroundColorId(peerColor, true);
         }
@@ -12688,6 +12717,17 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         }
         if (giftsView != null) {
             giftsView.update();
+        }
+        if (sharedMediaLayout != null) {
+            sharedMediaLayout.updateColors();
+        }
+        glassEngine.invalidate();
+        if (listView != null) {
+            listView.getRecycledViewPool().clear();
+            listView.invalidate();
+        }
+        if (fragmentView != null) {
+            fragmentView.invalidate();
         }
     }
 
@@ -17802,5 +17842,245 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         keys.add(Theme.key_profile_title);
         keys.add(Theme.key_chat_lockIcon);
         keys.add(Theme.key_avatar_actionBarSelectorBlue);
+    }
+
+    private Theme.ResourcesProvider parentResourcesProvider;
+    private final PeerColorResourcesProvider peerResourcesProvider = new PeerColorResourcesProvider();
+
+    private static class PeerColorResourcesProvider implements Theme.ResourcesProvider {
+        private static final double NEUTRAL_CHROMA = 12;
+        private static final double ACCENT_HUE_RANGE = Math.toRadians(40);
+        private static final double SURFACE_AMOUNT = .1;
+        private static final double SURFACE_CONTRAST = .06;
+        private static final double ACCENT_LIGHTNESS = 86;
+        private static final double ACCENT_MAX_CHROMA = 40;
+        private static final float CARD_DARKEN = .10f;
+
+        private static final SparseBooleanArray keptKeys = new SparseBooleanArray();
+        private static final SparseBooleanArray onAccentKeys = new SparseBooleanArray();
+        private static final SparseBooleanArray lightThemeKeys = new SparseBooleanArray();
+        static {
+            for (int key : Theme.keys_avatar_background) keptKeys.put(key, true);
+            for (int key : Theme.keys_avatar_background2) keptKeys.put(key, true);
+            for (int key : Theme.keys_avatar_nameInMessage) keptKeys.put(key, true);
+            final int[] kept = {
+                Theme.key_avatar_text,
+                Theme.key_avatar_backgroundInProfileBlue,
+                Theme.key_avatar_backgroundActionBarBlue,
+                Theme.key_avatar_actionBarSelectorBlue,
+                Theme.key_avatar_subtitleInProfileBlue,
+                Theme.key_actionBarDefault,
+                Theme.key_actionBarDefaultTitle,
+                Theme.key_actionBarDefaultSubtitle,
+                Theme.key_profile_title,
+                Theme.key_profile_status,
+                Theme.key_profile_verifiedBackground,
+                Theme.key_profile_verifiedCheck,
+                Theme.key_profile_actionIcon,
+                Theme.key_profile_actionBackground,
+                Theme.key_profile_actionPressedBackground,
+                Theme.key_premiumGradient1,
+                Theme.key_premiumGradient2,
+                Theme.key_windowBackgroundGrayShadow,
+            };
+            for (int key : kept) keptKeys.put(key, true);
+            final int[] onAccent = {
+                Theme.key_chats_unreadCounterText,
+                Theme.key_checkboxCheck,
+            };
+            for (int key : onAccent) onAccentKeys.put(key, true);
+            final int[] lightTheme = {
+                Theme.key_chats_verifiedBackground,
+                Theme.key_chats_verifiedCheck,
+            };
+            for (int key : lightTheme) lightThemeKeys.put(key, true);
+        }
+
+        private Theme.ResourcesProvider parent;
+        private MessagesController.PeerColor peerColor;
+        private final SparseIntArray cache = new SparseIntArray();
+        private int cacheBackground, cacheThemeBackground, cacheThemeText, cacheAccent;
+        private final double[] lab = new double[3];
+        private final double[] xyz = new double[3];
+
+        public void setParent(Theme.ResourcesProvider parent) {
+            if (this.parent != parent) {
+                this.parent = parent;
+                cache.clear();
+            }
+        }
+
+        public void setPeerColor(MessagesController.PeerColor peerColor) {
+            if (this.peerColor != peerColor) {
+                this.peerColor = peerColor;
+                cache.clear();
+            }
+        }
+
+        public boolean isTinting() {
+            return peerColor != null;
+        }
+
+        @Override
+        public int getColor(int key) {
+            if (peerColor == null || keptKeys.get(key)) {
+                return Theme.getColor(key, parent);
+            }
+            final int color = Theme.getColor(key, parent);
+            final int background = peerColor.getBgColor1(true);
+            if (key == Theme.key_windowBackgroundGray) {
+                return background;
+            }
+            if (key == Theme.key_undo_background) {
+                return ColorUtils.setAlphaComponent(ColorUtils.blendARGB(background, Color.BLACK, .35f), Color.alpha(color));
+            }
+            if (key == Theme.key_undo_infoColor || key == Theme.key_actionBarDefaultIcon || key == Theme.key_featuredStickers_buttonText) {
+                return ColorUtils.setAlphaComponent(Color.WHITE, Color.alpha(color));
+            }
+            if (key == Theme.key_windowBackgroundWhite) {
+                return ColorUtils.setAlphaComponent(getCardColor(background), Color.alpha(color));
+            }
+            if (key == Theme.key_featuredStickers_addButton || key == Theme.key_featuredStickers_addButtonPressed) {
+                final int buttonColor = ColorUtils.blendARGB(getCardColor(background), Color.WHITE, key == Theme.key_featuredStickers_addButton ? .08f : .16f);
+                return ColorUtils.setAlphaComponent(buttonColor, Color.alpha(color));
+            }
+            if (onAccentKeys.get(key)) {
+                return ColorUtils.setAlphaComponent(background, Color.alpha(color));
+            }
+            if (lightThemeKeys.get(key)) {
+                return mapColor(Theme.getDefaultColor(key), background,
+                        Theme.getDefaultColor(Theme.key_windowBackgroundGray),
+                        Theme.getDefaultColor(Theme.key_windowBackgroundWhiteBlackText),
+                        Theme.getDefaultColor(Theme.key_windowBackgroundWhiteBlueHeader));
+            }
+            final int themeBackground = Theme.getColor(Theme.key_windowBackgroundGray, parent);
+            final int themeText = Theme.getColor(Theme.key_windowBackgroundWhiteBlackText, parent);
+            final int accent = Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader, parent);
+            if (background != cacheBackground || themeBackground != cacheThemeBackground || themeText != cacheThemeText || accent != cacheAccent) {
+                cache.clear();
+                cacheBackground = background;
+                cacheThemeBackground = themeBackground;
+                cacheThemeText = themeText;
+                cacheAccent = accent;
+            }
+            final int index = cache.indexOfKey(color);
+            if (index >= 0) {
+                return cache.valueAt(index);
+            }
+            final int mapped = mapColor(color, background, themeBackground, themeText, accent);
+            cache.put(color, mapped);
+            return mapped;
+        }
+
+        private int mapColor(int color, int background, int themeBackground, int themeText, int accent) {
+            ColorUtils.colorToLAB(background, lab);
+            final double peerChroma = Math.hypot(lab[1], lab[2]);
+            final double peerHue = Math.atan2(lab[2], lab[1]);
+
+            ColorUtils.colorToLAB(themeBackground, lab);
+            final double themeBackgroundL = lab[0];
+            ColorUtils.colorToLAB(themeText, lab);
+            final double themeTextL = lab[0];
+
+            ColorUtils.colorToLAB(accent, lab);
+            final double accentChroma = Math.hypot(lab[1], lab[2]);
+            final double accentHue = Math.atan2(lab[2], lab[1]);
+
+            ColorUtils.colorToLAB(ColorUtils.setAlphaComponent(color, 0xFF), lab);
+            double l = lab[0];
+            double c = Math.hypot(lab[1], lab[2]);
+            double h = Math.atan2(lab[2], lab[1]);
+
+            if (c < NEUTRAL_CHROMA) {
+                final double contrast = Math.abs(themeTextL - themeBackgroundL) < 1 ? 0 : (l - themeBackgroundL) / (themeTextL - themeBackgroundL);
+                final int mapped;
+                if (contrast > SURFACE_CONTRAST) {
+                    final double amount = Math.min(1, SURFACE_AMOUNT + contrast * (1 - SURFACE_AMOUNT));
+                    ColorUtils.colorToLAB(background, lab);
+                    mapped = ColorUtils.LABToColor(lab[0] + (100 - lab[0]) * amount, lab[1] * (1 - amount), lab[2] * (1 - amount));
+                } else {
+                    mapped = getCardColor(background);
+                }
+                return ColorUtils.setAlphaComponent(mapped, Color.alpha(color));
+            }
+
+            final double hueDiff = Math.abs(h - accentHue) % (2 * Math.PI);
+            final double accentHueDistance = Math.min(hueDiff, 2 * Math.PI - hueDiff);
+            if (accentChroma >= NEUTRAL_CHROMA && accentHueDistance < ACCENT_HUE_RANGE) {
+                h = peerHue;
+                l = ACCENT_LIGHTNESS;
+                c = Math.min(c, ACCENT_MAX_CHROMA);
+                if (peerChroma < 15) {
+                    c *= Math.max(.2, peerChroma / 15);
+                }
+            } else {
+                return color;
+            }
+
+            final double cos = Math.cos(h), sin = Math.sin(h);
+            if (!isInGamut(l, c * cos, c * sin)) {
+                double lo = 0, hi = c;
+                for (int i = 0; i < 10; ++i) {
+                    final double mid = (lo + hi) / 2;
+                    if (isInGamut(l, mid * cos, mid * sin)) {
+                        lo = mid;
+                    } else {
+                        hi = mid;
+                    }
+                }
+                c = lo;
+            }
+            return ColorUtils.setAlphaComponent(ColorUtils.LABToColor(l, c * cos, c * sin), Color.alpha(color));
+        }
+
+        private int getCardColor(int background) {
+            final int buttonColor = peerColor != null && peerColor.patternColor != 0
+                    ? Theme.multAlpha(peerColor.patternColor, .45f)
+                    : Theme.multAlpha(PeerColorActivity.adaptProfileEmojiColor(background), .15f);
+            final int card = ColorUtils.compositeColors(buttonColor, ColorUtils.compositeColors(Color.argb(4, 0, 0, 0), background));
+            return ColorUtils.blendARGB(card, Color.BLACK, CARD_DARKEN);
+        }
+
+        private boolean isInGamut(double l, double a, double b) {
+            ColorUtils.LABToXYZ(l, a, b, xyz);
+            final double x = xyz[0] / 100, y = xyz[1] / 100, z = xyz[2] / 100;
+            final double r = x * 3.2406 + y * -1.5372 + z * -0.4986;
+            final double g = x * -0.9689 + y * 1.8758 + z * 0.0415;
+            final double bl = x * 0.0557 + y * -0.2040 + z * 1.0570;
+            final double e = .002;
+            return r >= -e && r <= 1 + e && g >= -e && g <= 1 + e && bl >= -e && bl <= 1 + e;
+        }
+
+        @Override
+        public Drawable getDrawable(String drawableKey) {
+            return parent != null ? parent.getDrawable(drawableKey) : null;
+        }
+
+        @Override
+        public Paint getPaint(String paintKey) {
+            return parent != null ? parent.getPaint(paintKey) : null;
+        }
+
+        @Override
+        public boolean hasGradientService() {
+            return parent != null && parent.hasGradientService();
+        }
+
+        @Override
+        public void applyServiceShaderMatrix(int w, int h, float translationX, float translationY) {
+            if (parent != null) {
+                parent.applyServiceShaderMatrix(w, h, translationX, translationY);
+            } else {
+                Theme.applyServiceShaderMatrix(w, h, translationX, translationY);
+            }
+        }
+
+        @Override
+        public boolean isDark() {
+            if (peerColor != null) {
+                return true;
+            }
+            return parent != null ? parent.isDark() : Theme.isCurrentThemeDark();
+        }
     }
 }

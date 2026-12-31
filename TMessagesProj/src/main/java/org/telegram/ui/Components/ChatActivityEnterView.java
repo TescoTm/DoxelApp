@@ -9003,6 +9003,15 @@ public class ChatActivityEnterView extends FrameLayout implements
                     ignorePrevTextChange = false;
                     return;
                 }
+                if (org.telegram.messenger.DoxelConfig.replacePunctuationMarks && editable != null) {
+                    String cur = editable.toString();
+                    int idx = cur.indexOf("--");
+                    if (idx >= 0) {
+                        ignorePrevTextChange = true;
+                        editable.replace(idx, idx + 2, "—");
+                        ignorePrevTextChange = false;
+                    }
+                }
                 if (innerTextChange == 0) {
                     if (nextChangeIsSend) {
                         sendMessage();

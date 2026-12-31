@@ -1298,6 +1298,8 @@ public class ChatActivity extends BaseFragment implements
     public final static int OPTION_EDIT_PRICE = 107;
     public final static int OPTION_GIFT = 108;
     public final static int OPTION_EDIT_TODO = 109;
+    public final static int OPTION_GEMINI_ASK = 198;
+    public final static int OPTION_GEMINI_SUMMARIZE = 199;
     public final static int OPTION_ADD_TO_TODO = 110;
 
     public final static int OPTION_SUGGESTION_EDIT_PRICE = 111;
@@ -35393,6 +35395,25 @@ public class ChatActivity extends BaseFragment implements
         MediaController.saveFile(path, getParentActivity(), messageObject.isVideo() ? 1 : 0, null, null);
     }
 
+    private void addGeminiMenuOptionsIfEnabled(MessageObject msgObj, MessageObject.GroupedMessages group, ArrayList<CharSequence> items, ArrayList<Integer> options, ArrayList<Integer> icons) {
+        if (TextUtils.isEmpty(org.telegram.messenger.DoxelConfig.geminiApiKey) || msgObj == null || msgObj.isEphemeral() || msgObj.contentType != ChatItemType.MESSAGE) {
+            return;
+        }
+        CharSequence text = msgObj.getMessageTextToTranslate(group, null);
+        if (TextUtils.isEmpty(text)) {
+            text = getMessageCaption(msgObj, group);
+        }
+        if (TextUtils.isEmpty(text)) {
+            return;
+        }
+        items.add(LocaleController.isRTL ? "پرسش از جمینی (AI)" : "Ask Gemini");
+        options.add(OPTION_GEMINI_ASK);
+        icons.add(R.drawable.msg_bot);
+        items.add(LocaleController.isRTL ? "خلاصه‌سازی با جمینی" : "Summarize with Gemini");
+        options.add(OPTION_GEMINI_SUMMARIZE);
+        icons.add(R.drawable.msg_bot);
+    }
+
     private void processSelectedOption(int option) {
         if (selectedObject == null || getParentActivity() == null) {
             return;
@@ -35458,6 +35479,17 @@ public class ChatActivity extends BaseFragment implements
                 DialogsActivity fragment = new DialogsActivity(args);
                 fragment.setDelegate(this);
                 presentFragment(fragment);
+                break;
+            }
+            case OPTION_GEMINI_ASK:
+            case OPTION_GEMINI_SUMMARIZE: {
+                if (selectedObject != null) {
+                    CharSequence msgTxt = selectedObject.getMessageTextToTranslate(selectedObjectGroup, null);
+                    if (TextUtils.isEmpty(msgTxt)) {
+                        msgTxt = getMessageCaption(selectedObject, selectedObjectGroup);
+                    }
+                    org.telegram.messenger.DoxelGeminiClient.askMessage(this, msgTxt, option == OPTION_GEMINI_SUMMARIZE);
+                }
                 break;
             }
             case OPTION_COPY: {
@@ -47857,6 +47889,7 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_TRANSLATE);
                     icons.add(R.drawable.msg_translate);
                 }
+                addGeminiMenuOptionsIfEnabled(selectedObject, groupedMessages, items, options, icons);
                 if (message.canEditMessage(currentChat) && message.type != MessageObject.TYPE_POLL || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
                     options.add(OPTION_EDIT);
@@ -48227,6 +48260,7 @@ public class ChatActivity extends BaseFragment implements
                     options.add(OPTION_TRANSLATE);
                     icons.add(R.drawable.msg_translate);
                 }
+                addGeminiMenuOptionsIfEnabled(selectedObject, selectedObjectGroup, items, options, icons);
                 if (allowEdit || chatMode == MODE_WELCOME_MESSAGES) {
                     items.add(LocaleController.getString(R.string.Edit));
                     options.add(OPTION_EDIT);

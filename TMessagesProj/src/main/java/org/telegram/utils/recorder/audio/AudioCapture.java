@@ -140,7 +140,7 @@ final class AudioCapture {
             }
             int audioRecordBufferSize = Math.max(minimumBufferSize * 2, FRAME_BYTES * 4);
             audioRecord = new AudioRecord(
-                    MediaRecorder.AudioSource.DEFAULT,
+                    org.telegram.messenger.DoxelConfig.getAudioSource(),
                     SAMPLE_RATE,
                     AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT,
