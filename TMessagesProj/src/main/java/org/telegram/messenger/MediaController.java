@@ -1493,7 +1493,8 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                 && playingMessageObject != null
                 && !playingMessageObject.isVoice()
                 && !useFrontSpeaker
-                && !CastSync.isActive();
+                && !CastSync.isActive()
+                && (!isPaused || DoxelConfig.musicVolumeGainPercent > 100);
     }
 
     public void applyMusicVolumeBoost() {
@@ -3966,6 +3967,7 @@ public class MediaController implements AudioManager.OnAudioFocusChangeListener,
                     audioPlayer.player.addListener(reporter.getPlayerListener(audioPlayer.player));
                 }
                 audioPlayer.setStreamType(useFrontSpeaker ? AudioManager.STREAM_VOICE_CALL : AudioManager.STREAM_MUSIC);
+                setPlayerVolume();
                 audioPlayer.play();
                 if (!messageObject.isVoice()) {
                     if (audioVolumeAnimator != null) {

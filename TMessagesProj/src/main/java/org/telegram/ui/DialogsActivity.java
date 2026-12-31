@@ -585,6 +585,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     @Nullable
     private ActionBarMenuItem archive2Item;
     @Nullable
+    private ActionBarMenuItem selectAllItem;
+    @Nullable
     private ActionBarMenuSubItem pin2Item;
     @Nullable
     private ActionBarMenuSubItem addToFolderItem;
@@ -598,6 +600,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private ActionBarMenuSubItem readItem;
     @Nullable
     private ActionBarMenuSubItem blockItem;
+    @Nullable
+    private ActionBarMenuSubItem selectAllSubItem;
 
     private float additionalFloatingTranslation;
     private float floatingButtonPanOffset;
@@ -719,6 +723,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
     private final static int add_to_folder = 109;
     private final static int remove_from_folder = 110;
     private final static int community_ungroup = 111;
+    private final static int select_all = 112;
 
     private final static int ARCHIVE_ITEM_STATE_PINNED = 0;
     private final static int ARCHIVE_ITEM_STATE_SHOWED = 1;
@@ -3961,6 +3966,8 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                     hideActionMode(false);
                 } else if (id == pin || id == read || id == delete || id == clear || id == mute || id == archive || id == block || id == archive2 || id == pin2) {
                     performSelectedDialogsAction(selectedDialogs, id, true, false);
+                } else if (id == select_all) {
+                    toggleSelectAllInCurrentTab();
                 }
             }
         });
@@ -6698,13 +6705,15 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         actionMode.addView(selectedDialogsCountTextView, LayoutHelper.createLinear(0, LayoutHelper.MATCH_PARENT, 1.0f, hasMainTabs ? 18 : 72, 0, 0, 0));
         selectedDialogsCountTextView.setOnTouchListener((v, event) -> true);
 
-        pinItem = actionMode.addItemWithWidth(pin, R.drawable.msg_pin, dp(48));
-        muteItem = actionMode.addItemWithWidth(mute, R.drawable.msg_mute, dp(48));
-        archive2Item = actionMode.addItemWithWidth(archive2, R.drawable.msg_archive, dp(48));
-        deleteItem = actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(48), LocaleController.getString(R.string.Delete));
+        pinItem = actionMode.addItemWithWidth(pin, R.drawable.msg_pin, dp(42));
+        muteItem = actionMode.addItemWithWidth(mute, R.drawable.msg_mute, dp(42));
+        archive2Item = actionMode.addItemWithWidth(archive2, R.drawable.msg_archive, dp(42));
+        deleteItem = actionMode.addItemWithWidth(delete, R.drawable.msg_delete, dp(42), LocaleController.getString(R.string.Delete));
+        selectAllItem = actionMode.addItemWithWidth(select_all, R.drawable.msg_select, dp(42), LocaleController.getString(R.string.SelectAll));
 
-        ActionBarMenuItem otherItem = actionMode.addItemWithWidth(0, R.drawable.ic_ab_other, dp(48), LocaleController.getString(R.string.AccDescrMoreOptions));
+        ActionBarMenuItem otherItem = actionMode.addItemWithWidth(0, R.drawable.ic_ab_other, dp(42), LocaleController.getString(R.string.AccDescrMoreOptions));
         actionMode.addView(new View(getContext()), LayoutHelper.createLinear(5, LayoutHelper.MATCH_PARENT));
+        selectAllSubItem = otherItem.addSubItem(select_all, R.drawable.msg_select, LocaleController.getString(R.string.SelectAll));
         archiveItem = otherItem.addSubItem(archive, R.drawable.msg_archive, LocaleController.getString(R.string.Archive));
         pin2Item = otherItem.addSubItem(pin2, R.drawable.msg_pin, LocaleController.getString(R.string.DialogPin));
         addToFolderItem = otherItem.addSubItem(add_to_folder, R.drawable.msg_addfolder, LocaleController.getString(R.string.FilterAddTo));
@@ -6722,6 +6731,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
         actionModeViews.add(archive2Item);
         actionModeViews.add(muteItem);
         actionModeViews.add(deleteItem);
+        actionModeViews.add(selectAllItem);
         actionModeViews.add(otherItem);
 
         updateCounters(false);
@@ -10174,6 +10184,29 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 archive2Item.setVisibility(View.GONE);
             }
         }
+        if (selectAllItem != null || selectAllSubItem != null) {
+            boolean canSelectTab = !searchIsShowed && viewPages != null && viewPages.length > 0 && viewPages[0] != null;
+            boolean allSelected = false;
+            if (canSelectTab) {
+                ArrayList<Long> tabIds = getSelectableDialogIdsForCurrentTab();
+                HashSet<Long> sel = new HashSet<>(selectedDialogs);
+                allSelected = !tabIds.isEmpty() && sel.containsAll(tabIds);
+            }
+            String label = LocaleController.getString(allSelected ? R.string.DeselectAll : R.string.SelectAll);
+            if (selectAllItem != null) {
+                selectAllItem.setVisibility(canSelectTab ? View.VISIBLE : View.GONE);
+                if (canSelectTab) {
+                    selectAllItem.setContentDescription(label);
+                    selectAllItem.setAlpha(allSelected ? 0.65f : 1.0f);
+                }
+            }
+            if (selectAllSubItem != null) {
+                selectAllSubItem.setVisibility(canSelectTab ? View.VISIBLE : View.GONE);
+                if (canSelectTab) {
+                    selectAllSubItem.setText(label);
+                }
+            }
+        }
         if (pinItem != null && pin2Item != null) {
             if ((canPinCount + canUnpinCount != count) || (communityId != 0)) {
                 pinItem.setVisibility(View.GONE);
@@ -10239,6 +10272,29 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
                 }
             }
         }
+        if (selectAllItem != null || selectAllSubItem != null) {
+            boolean canSelectTab = !searchIsShowed && viewPages != null && viewPages.length > 0 && viewPages[0] != null;
+            boolean allSelected = false;
+            if (canSelectTab) {
+                ArrayList<Long> tabIds = getSelectableDialogIdsForCurrentTab();
+                HashSet<Long> sel = new HashSet<>(selectedDialogs);
+                allSelected = !tabIds.isEmpty() && sel.containsAll(tabIds);
+            }
+            String label = LocaleController.getString(allSelected ? R.string.DeselectAll : R.string.SelectAll);
+            if (selectAllItem != null) {
+                selectAllItem.setVisibility(canSelectTab ? View.VISIBLE : View.GONE);
+                if (canSelectTab) {
+                    selectAllItem.setContentDescription(label);
+                    selectAllItem.setAlpha(allSelected ? 0.65f : 1.0f);
+                }
+            }
+            if (selectAllSubItem != null) {
+                selectAllSubItem.setVisibility(canSelectTab ? View.VISIBLE : View.GONE);
+                if (canSelectTab) {
+                    selectAllSubItem.setText(label);
+                }
+            }
+        }
         if (pinItem != null && pin2Item != null) {
             if (canPinCount != 0) {
                 pinItem.setIcon(R.drawable.msg_pin);
@@ -10265,6 +10321,66 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             return false;
         }
         return true;
+    }
+
+    private ArrayList<Long> getSelectableDialogIdsForCurrentTab() {
+        ArrayList<Long> ids = new ArrayList<>();
+        if (viewPages == null || viewPages.length == 0 || viewPages[0] == null || viewPages[0].dialogsAdapter == null) {
+            return ids;
+        }
+        ArrayList<TLGen_Dialog> tabDialogs = getDialogsArray(currentAccount, viewPages[0].dialogsAdapter.getDialogsType(), folderId, dialogsListFrozen);
+        for (int i = 0; i < tabDialogs.size(); i++) {
+            TLGen_Dialog d = tabDialogs.get(i);
+            if (d == null || d instanceof TLGen_Dialog_dialogFolder || d instanceof DialogsHeader) {
+                continue;
+            }
+            if (d.community_id != 0 || getMessagesController().isPromoDialog(d.id, true)) {
+                continue;
+            }
+            if (onlySelect && getMessagesController().isForum(d.id)) {
+                continue;
+            }
+            ids.add(d.id);
+        }
+        return ids;
+    }
+
+    private void toggleSelectAllInCurrentTab() {
+        ArrayList<Long> tabIds = getSelectableDialogIdsForCurrentTab();
+        if (tabIds.isEmpty()) {
+            return;
+        }
+        HashSet<Long> selectedSet = new HashSet<>(selectedDialogs);
+        boolean allSelected = selectedSet.containsAll(tabIds);
+        if (allSelected) {
+            selectedDialogs.removeAll(new HashSet<>(tabIds));
+            if (selectedDialogs.isEmpty()) {
+                hideActionMode(true);
+                return;
+            }
+        } else {
+            for (int i = 0; i < tabIds.size(); i++) {
+                Long id = tabIds.get(i);
+                if (selectedSet.add(id)) {
+                    selectedDialogs.add(id);
+                }
+            }
+        }
+        if (viewPages != null && viewPages.length > 0 && viewPages[0] != null && viewPages[0].listView != null) {
+            HashSet<Long> finalSet = new HashSet<>(selectedDialogs);
+            int childCount = viewPages[0].listView.getChildCount();
+            for (int i = 0; i < childCount; i++) {
+                View child = viewPages[0].listView.getChildAt(i);
+                if (child instanceof DialogCell) {
+                    DialogCell dc = (DialogCell) child;
+                    dc.setChecked(finalSet.contains(dc.getDialogId()), true);
+                }
+            }
+        }
+        updateCounters(false);
+        if (selectedDialogsCountTextView != null) {
+            selectedDialogsCountTextView.setNumber(selectedDialogs.size(), true);
+        }
     }
 
     private void showOrUpdateActionMode(long dialogId, View cell) {

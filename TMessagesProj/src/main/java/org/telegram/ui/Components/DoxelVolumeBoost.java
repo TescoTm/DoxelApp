@@ -97,8 +97,9 @@ public final class DoxelVolumeBoost {
                     DoxelConfig.musicVolumeGainPercent = 100;
                     MediaController.getInstance().applyMusicVolumeBoost();
                 }
-                consumedVolumeUp = false;
-                return false;
+                am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI);
+                consumedVolumeUp = true;
+                return true;
             }
             int next = Math.min(200, currentBoost + STEP_PERCENT);
             DoxelConfig.musicVolumeGainPercent = next;
@@ -111,8 +112,9 @@ public final class DoxelVolumeBoost {
                 if (curVol < maxVol) {
                     DoxelConfig.musicVolumeGainPercent = 100;
                     MediaController.getInstance().applyMusicVolumeBoost();
-                    consumedVolumeDown = false;
-                    return false;
+                    am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
+                    consumedVolumeDown = true;
+                    return true;
                 }
                 int next = Math.max(100, currentBoost - STEP_PERCENT);
                 DoxelConfig.musicVolumeGainPercent = next;
@@ -121,8 +123,9 @@ public final class DoxelVolumeBoost {
                 consumedVolumeDown = true;
                 return true;
             }
-            consumedVolumeDown = false;
-            return false;
+            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
+            consumedVolumeDown = true;
+            return true;
         }
     }
 

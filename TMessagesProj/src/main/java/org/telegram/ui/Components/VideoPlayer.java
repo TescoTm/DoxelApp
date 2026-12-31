@@ -17,7 +17,6 @@ import android.content.SharedPreferences;
 import android.graphics.SurfaceTexture;
 import android.media.AudioManager;
 import android.media.MediaCodecInfo;
-import android.media.audiofx.LoudnessEnhancer;
 import android.media.MediaCodecList;
 import android.media.MediaFormat;
 import android.net.Uri;
@@ -40,6 +39,7 @@ import androidx.media3.common.C;
 import androidx.media3.common.Effect;
 import androidx.media3.common.VideoListener;
 import androidx.media3.common.audio.AudioProcessor;
+import androidx.media3.common.audio.BaseAudioProcessor;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DataSpec;
@@ -304,7 +304,7 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
         if (player == null) {
             DefaultRenderersFactory factory;
-            if (audioVisualizerDelegate != null) {
+            if (audioVisualizerDelegate != null || !audioDisabled) {
                 factory = new AudioVisualizerRenderersFactory(ApplicationLoader.applicationContext);
             } else {
                 factory = new DefaultRenderersFactory(ApplicationLoader.applicationContext);
@@ -1436,7 +1436,6 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
     public void releasePlayer(boolean async) {
         activePlayers.remove(playerId);
-        releaseLoudnessEnhancer();
         if (player != null) {
             player.release();
             player = null;
@@ -1636,62 +1635,12 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
 
     }
 
-    private LoudnessEnhancer loudnessEnhancer;
-    private int loudnessEnhancerSessionId;
-    private int loudnessBoostGainMb;
+    private final DoxelGainAudioProcessor gainAudioProcessor = new DoxelGainAudioProcessor();
 
     public void setLoudnessBoostPercent(int percent) {
         int clamped = Math.max(100, Math.min(200, percent));
-        loudnessBoostGainMb = (clamped - 100) * 10;
-        applyLoudnessEnhancer();
-    }
-
-    private void applyLoudnessEnhancer() {
-        if (player == null) {
-            return;
-        }
-        int sessionId = player.getAudioSessionId();
-        if (sessionId == C.AUDIO_SESSION_ID_UNSET || sessionId == 0) {
-            return;
-        }
-        try {
-            if (loudnessBoostGainMb <= 0) {
-                if (loudnessEnhancer != null) {
-                    loudnessEnhancer.setTargetGain(0);
-                    loudnessEnhancer.setEnabled(false);
-                }
-                return;
-            }
-            if (loudnessEnhancer == null || loudnessEnhancerSessionId != sessionId) {
-                releaseLoudnessEnhancer();
-                loudnessEnhancer = new LoudnessEnhancer(sessionId);
-                loudnessEnhancerSessionId = sessionId;
-            }
-            loudnessEnhancer.setTargetGain(loudnessBoostGainMb);
-            loudnessEnhancer.setEnabled(true);
-        } catch (Throwable e) {
-            FileLog.e(e);
-        }
-    }
-
-    private void releaseLoudnessEnhancer() {
-        if (loudnessEnhancer != null) {
-            try {
-                loudnessEnhancer.setEnabled(false);
-            } catch (Throwable ignore) {
-            }
-            try {
-                loudnessEnhancer.release();
-            } catch (Throwable ignore) {
-            }
-            loudnessEnhancer = null;
-            loudnessEnhancerSessionId = 0;
-        }
-    }
-
-    @Override
-    public void onAudioSessionIdChanged(EventTime eventTime, int audioSessionId) {
-        applyLoudnessEnhancer();
+        float gain = clamped <= 100 ? 1.0f : (1.0f + ((clamped - 100) / 100.0f) * 2.0f);
+        gainAudioProcessor.setGainFactor(gain);
     }
 
     public void setVolume(float volume) {
@@ -1964,9 +1913,6 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
             lastReportedPlayWhenReady = playWhenReady;
             lastReportedPlaybackState = playbackState;
         }
-        if (playbackState == Player.STATE_READY && loudnessBoostGainMb > 0) {
-            applyLoudnessEnhancer();
-        }
     }
 
     public int getRepeatCount() {
@@ -1985,13 +1931,89 @@ public class VideoPlayer implements Player.Listener, VideoListener, AnalyticsLis
                 @NonNull Context context,
                 boolean enableFloatOutput,
                 boolean enableAudioTrackPlaybackParams) {
+            AudioProcessor[] processors;
+            if (audioVisualizerDelegate != null || audioPcmListener != null) {
+                processors = new AudioProcessor[]{
+                        new TeeAudioProcessor(new VisualizerBufferSink()),
+                        gainAudioProcessor
+                };
+            } else {
+                processors = new AudioProcessor[]{
+                        gainAudioProcessor
+                };
+            }
             return new DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
-                    .setAudioProcessors(new AudioProcessor[]{
-                            new TeeAudioProcessor(new VisualizerBufferSink())
-                    })
+                    .setAudioProcessors(processors)
                     .build();
+        }
+    }
+
+    private static final class DoxelGainAudioProcessor extends BaseAudioProcessor {
+        private volatile float gainFactor = 1.0f;
+
+        void setGainFactor(float gain) {
+            this.gainFactor = Math.max(1.0f, Math.min(3.5f, gain));
+        }
+
+        @Override
+        protected AudioFormat onConfigure(AudioFormat inputAudioFormat) throws UnhandledAudioFormatException {
+            if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT || inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT) {
+                return inputAudioFormat;
+            }
+            throw new UnhandledAudioFormatException(inputAudioFormat);
+        }
+
+        @Override
+        public void queueInput(ByteBuffer inputBuffer) {
+            int remaining = inputBuffer.remaining();
+            if (remaining <= 0) {
+                return;
+            }
+            float g = gainFactor;
+            ByteBuffer out = replaceOutputBuffer(remaining);
+            if (g <= 1.001f) {
+                out.put(inputBuffer);
+                out.flip();
+                return;
+            }
+            if (inputAudioFormat.encoding == C.ENCODING_PCM_16BIT) {
+                while (inputBuffer.remaining() >= 2) {
+                    short s = inputBuffer.getShort();
+                    float x = (s / 32768.0f) * g;
+                    float ax = Math.abs(x);
+                    if (ax > 0.65f) {
+                        float sat = 0.65f + 0.35f * (float) Math.tanh((ax - 0.65f) / 0.35f);
+                        x = x < 0f ? -sat : sat;
+                    }
+                    int scaled = Math.round(x * 32767.0f);
+                    if (scaled > 32767) scaled = 32767;
+                    else if (scaled < -32768) scaled = -32768;
+                    out.putShort((short) scaled);
+                }
+                while (inputBuffer.hasRemaining()) {
+                    out.put(inputBuffer.get());
+                }
+            } else if (inputAudioFormat.encoding == C.ENCODING_PCM_FLOAT) {
+                while (inputBuffer.remaining() >= 4) {
+                    float x = inputBuffer.getFloat() * g;
+                    float ax = Math.abs(x);
+                    if (ax > 0.65f) {
+                        float sat = 0.65f + 0.35f * (float) Math.tanh((ax - 0.65f) / 0.35f);
+                        x = x < 0f ? -sat : sat;
+                    }
+                    if (x > 1.0f) x = 1.0f;
+                    else if (x < -1.0f) x = -1.0f;
+                    out.putFloat(x);
+                }
+                while (inputBuffer.hasRemaining()) {
+                    out.put(inputBuffer.get());
+                }
+            } else {
+                out.put(inputBuffer);
+            }
+            out.flip();
         }
     }
 
