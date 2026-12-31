@@ -6808,7 +6808,7 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             actionBar.setTitle(ssb, statusDrawable);
             return;
         }
-        String custom = !TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? DoxelConfig.customHeaderTitle : "Doxel";
+        String custom = !TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? DoxelConfig.customHeaderTitle : "DoxelGram";
         SpannableStringBuilder ssb = new SpannableStringBuilder(custom);
         if (DoxelConfig.headerTitleStyle == 1) {
             ssb.setSpan(new ForegroundColorSpan(getThemedColor(Theme.key_telegram_color_dialogsLogo)), 0, ssb.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);

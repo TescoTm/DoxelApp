@@ -304,7 +304,7 @@ public class DoxelSettingsActivity extends UniversalFragment {
         }
         items.add(UItem.asHeader(tr("برند، اسم و تایپ هدر (Name & Typography)", "Header Name & Style")));
         items.add(UItem.asButton(ID_CUSTOM_HEADER_TITLE, tr("اسم هدر صفحه چت‌ها", "Header custom name"),
-                TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? "Doxel" : DoxelConfig.customHeaderTitle));
+                TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? "DoxelGram" : DoxelConfig.customHeaderTitle));
         items.add(UItem.asButton(ID_HEADER_TITLE_STYLE, tr("استایل و فونت اسم هدر", "Header typography style"),
                 DoxelConfig.getHeaderTitleStyleLabel(isFa())));
         items.add(UItem.asCheck(ID_CENTER_TITLE, tr("وسط‌چین کردن عنوان هدر (Center title)", "Center title"))
@@ -576,8 +576,8 @@ public class DoxelSettingsActivity extends UniversalFragment {
                 showTextConfigDialog(
                         tr("اسم هدر صفحه چت‌ها", "Header custom name"),
                         DoxelConfig.customHeaderTitle,
-                        "Doxel",
-                        val -> DoxelConfig.setString("customHeaderTitle", TextUtils.isEmpty(val) ? "Doxel" : val),
+                        "DoxelGram",
+                        val -> DoxelConfig.setString("customHeaderTitle", TextUtils.isEmpty(val) ? "DoxelGram" : val),
                         true
                 );
                 return;
@@ -1055,7 +1055,7 @@ public class DoxelSettingsActivity extends UniversalFragment {
 
         TextView subTv = new TextView(context);
         subTv.setText(String.format(Locale.US, "%s • %d/%d %s • %s",
-                TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? "Doxel" : DoxelConfig.customHeaderTitle,
+                TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? "DoxelGram" : DoxelConfig.customHeaderTitle,
                 UserConfig.getActivatedAccountsCount(),
                 UserConfig.MAX_ACCOUNT_COUNT,
                 tr("حساب", "Accounts"),
@@ -1106,7 +1106,7 @@ public class DoxelSettingsActivity extends UniversalFragment {
         TextView previewTitle = new TextView(context);
         String hdrName = DoxelConfig.headerTitleStyle == 4
                 ? "Telegram"
-                : (TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? "Doxel" : DoxelConfig.customHeaderTitle);
+                : (TextUtils.isEmpty(DoxelConfig.customHeaderTitle) ? "DoxelGram" : DoxelConfig.customHeaderTitle);
         previewTitle.setText(hdrName + (DoxelConfig.snowflakes ? " ❄" : ""));
         previewTitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 15);
         previewTitle.setTextColor(DoxelConfig.headerTitleStyle == 1 ? accent : textPrimary);

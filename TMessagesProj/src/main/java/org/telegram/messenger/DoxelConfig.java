@@ -69,7 +69,7 @@ public class DoxelConfig {
     public static boolean disableDividers;
     public static boolean iosSections = true;
     public static int glareEffects; // 0 = Default, 1 = Subtle, 2 = Disabled
-    public static String customHeaderTitle = "Doxel";
+    public static String customHeaderTitle = "DoxelGram";
     public static int headerTitleStyle; // 0 = Bold Clean, 1 = Accent Pill, 2 = Monospace Tech, 3 = Serif Classic, 4 = Telegram Logo
     public static boolean loadAllDialogs = true;
 
@@ -155,7 +155,7 @@ public class DoxelConfig {
         disableDividers = prefs.getBoolean("disableDividers", false);
         iosSections = prefs.getBoolean("iosSections", true);
         glareEffects = prefs.getInt("glareEffects", 0);
-        customHeaderTitle = prefs.getString("customHeaderTitle", "Doxel");
+        customHeaderTitle = prefs.getString("customHeaderTitle", "DoxelGram");
         headerTitleStyle = prefs.getInt("headerTitleStyle", 0);
         loadAllDialogs = prefs.getBoolean("loadAllDialogs", true);
 
