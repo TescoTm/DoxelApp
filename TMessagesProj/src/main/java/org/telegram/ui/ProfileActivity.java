@@ -44,7 +44,6 @@ import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.ColorFilter;
-import android.graphics.LinearGradient;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -3160,30 +3159,9 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
              * The screen's gray, drawn here under everything (the list has none of its own), faded in and out by the
              * open/close transition: the previous screen shows through.
              */
-            private Paint peerFullBgPaint;
-            private LinearGradient peerFullBgShader;
-            private int peerFullBgH, peerFullBgC1, peerFullBgC2;
-
             private void drawScreenBackground(Canvas canvas) {
                 final float transition = playProfileAnimation == 0 ? 1f : avatarAnimationProgress;
                 if (transition <= 0f) {
-                    return;
-                }
-                if (peerResourcesProvider.isTinting() && topView != null && topView.hasColorById) {
-                    if (peerFullBgPaint == null) {
-                        peerFullBgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                    }
-                    final int cTop = topView.color2 != 0 ? topView.color2 : topView.color1;
-                    final int cBot = topView.color1;
-                    if (peerFullBgShader == null || peerFullBgH != getMeasuredHeight() || peerFullBgC1 != cTop || peerFullBgC2 != cBot) {
-                        peerFullBgH = getMeasuredHeight();
-                        peerFullBgC1 = cTop;
-                        peerFullBgC2 = cBot;
-                        peerFullBgShader = new LinearGradient(0, 0, 0, Math.max(1, peerFullBgH), cTop, cBot, Shader.TileMode.CLAMP);
-                        peerFullBgPaint.setShader(peerFullBgShader);
-                    }
-                    peerFullBgPaint.setAlpha((int) (255 * Math.min(1f, transition)));
-                    canvas.drawRect(0, 0, getMeasuredWidth(), getMeasuredHeight(), peerFullBgPaint);
                     return;
                 }
                 grayPaint.setColor(Theme.multAlpha(getThemedColor(Theme.key_windowBackgroundGray), Math.min(1f, transition)));
@@ -12724,6 +12702,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         glassEngine.invalidate();
         if (listView != null) {
             listView.getRecycledViewPool().clear();
+            listView.invalidateItemDecorations();
             listView.invalidate();
         }
         if (fragmentView != null) {
