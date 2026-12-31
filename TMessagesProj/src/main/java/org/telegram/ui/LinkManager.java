@@ -70,6 +70,7 @@ import java.util.regex.Pattern;
 import org.telegram.ui.Wallet.GramWalletStaking;
 import org.telegram.ui.Wallet.WalletStakeFragment;
 import org.telegram.ui.Wallet.WalletStakingUI;
+import org.telegram.messenger.DoxelConfig;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.utils.json.SafeJson;
 
@@ -1262,7 +1263,7 @@ public class LinkManager {
             return true;
         }
         if ("features".equalsIgnoreCase(first)) {
-            Browser.openUrl(activity, LocaleController.getString(R.string.TelegramFeaturesUrl));
+            Browser.openUrl(activity, DoxelConfig.CHANNEL_URL);
             return true;
         }
         if ("privacy-policy".equalsIgnoreCase(first)) {
