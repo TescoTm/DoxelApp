@@ -28,6 +28,7 @@ public class DoxelConfig {
     public static boolean showPhoneCountry = true;
     public static boolean showProfileIdDc = true;
     public static boolean sendMaxVideoQuality = true;
+    public static boolean videoMessageShapesEnabled = true;
     public static boolean showMessageSeconds;
     public static boolean disableMessageTail;
     public static boolean hideKeyboardOnScroll;
@@ -118,6 +119,7 @@ public class DoxelConfig {
         showPhoneCountry = prefs.getBoolean("showPhoneCountry", true);
         showProfileIdDc = prefs.getBoolean("showProfileIdDc", true);
         sendMaxVideoQuality = prefs.getBoolean("sendMaxVideoQuality", true);
+        videoMessageShapesEnabled = prefs.getBoolean("videoMessageShapesEnabled", true);
         showMessageSeconds = prefs.getBoolean("showMessageSeconds", false);
         disableMessageTail = prefs.getBoolean("disableMessageTail", false);
         hideKeyboardOnScroll = prefs.getBoolean("hideKeyboardOnScroll", false);
@@ -198,6 +200,9 @@ public class DoxelConfig {
                 break;
             case "sendMaxVideoQuality":
                 sendMaxVideoQuality = value;
+                break;
+            case "videoMessageShapesEnabled":
+                videoMessageShapesEnabled = value;
                 break;
             case "showMessageSeconds":
                 showMessageSeconds = value;
@@ -713,6 +718,24 @@ public class DoxelConfig {
         else if ("settings".equals(key)) setBoolean("tabShowSettings", visible);
         else if ("calls".equals(key)) setBoolean("tabShowCalls", visible);
         else if ("profile".equals(key)) setBoolean("tabShowProfile", visible);
+    }
+
+    public static int getVideoMessageShape() {
+        return Math.max(0, Math.min(3, MessagesController.getGlobalMainSettings().getInt("vm_last_shape", 0)));
+    }
+
+    public static void setVideoMessageShape(int shape) {
+        int clamped = Math.max(0, Math.min(3, shape));
+        MessagesController.getGlobalMainSettings().edit().putInt("vm_last_shape", clamped).apply();
+    }
+
+    public static String getVideoMessageShapeLabel(boolean fa) {
+        switch (getVideoMessageShape()) {
+            case 1: return fa ? "قلب (Heart)" : "Heart";
+            case 2: return fa ? "شش‌ضلعی (Hexagon)" : "Hexagon";
+            case 3: return fa ? "مربع گرد (Squircle)" : "Squircle";
+            default: return fa ? "دایره (Circle)" : "Circle";
+        }
     }
 
     public static void cleanupHeap() {

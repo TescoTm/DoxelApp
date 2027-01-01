@@ -136,6 +136,8 @@ public class DoxelSettingsActivity extends UniversalFragment {
     private static final int ID_DISABLE_SWIPE_REPLY = 91;
     private static final int ID_DISABLE_NEXT_CHANNEL = 92;
     private static final int ID_CONFIRM_CALLS = 93;
+    private static final int ID_VIDEO_MSG_SHAPES = 94;
+    private static final int ID_VIDEO_MSG_DEFAULT_SHAPE = 95;
 
     // AI & Experimental
     private static final int ID_GEMINI_KEY = 100;
@@ -455,7 +457,10 @@ public class DoxelSettingsActivity extends UniversalFragment {
                 .setChecked(DoxelConfig.disableNextChannel));
         items.add(UItem.asCheck(ID_CONFIRM_CALLS, tr("تایید قبل از برقراری تماس", "Confirm calls"))
                 .setChecked(DoxelConfig.confirmCalls));
-        items.add(UItem.asShadow(null));
+        items.add(UItem.asCheck(ID_VIDEO_MSG_SHAPES, tr("اشکال ویدیومسیج و دوربین دوتایی (۴ مدل)", "Video message shapes & dual camera (4 shapes)"))
+                .setChecked(DoxelConfig.videoMessageShapesEnabled));
+        items.add(UItem.asButton(ID_VIDEO_MSG_DEFAULT_SHAPE, tr("شکل پیش‌فرض ویدیومسیج", "Default video message shape"), DoxelConfig.getVideoMessageShapeLabel(isFa())));
+        items.add(UItem.asShadow(tr("با فعال بودن این گزینه، حین ضبط ویدیومسیج می‌توانید بین دایره، قلب، شش‌ضلعی و مربع گرد انتخاب کنید.", "When enabled, choose Circle, Heart, Hexagon, or Squircle while recording video messages.")));
     }
 
     private void fillAiExperimental(ArrayList<UItem> items) {
@@ -789,6 +794,17 @@ public class DoxelSettingsActivity extends UniversalFragment {
             case ID_CONFIRM_CALLS:
                 DoxelConfig.setBoolean("confirmCalls", !DoxelConfig.confirmCalls);
                 break;
+            case ID_VIDEO_MSG_SHAPES:
+                DoxelConfig.setBoolean("videoMessageShapesEnabled", !DoxelConfig.videoMessageShapesEnabled);
+                break;
+            case ID_VIDEO_MSG_DEFAULT_SHAPE:
+                showIntChoiceDialog(tr("شکل پیش‌فرض ویدیومسیج", "Default Video Message Shape"), new String[]{
+                        tr("دایره (Circle)", "Circle"),
+                        tr("قلب (Heart)", "Heart"),
+                        tr("شش‌ضلعی (Hexagon)", "Hexagon"),
+                        tr("مربع گرد (Squircle)", "Squircle")
+                }, DoxelConfig::setVideoMessageShape);
+                return;
             case ID_ROTATE_AVATAR_MUSIC:
                 DoxelConfig.setBoolean("rotateAvatarOnMusic", !DoxelConfig.rotateAvatarOnMusic);
                 break;
